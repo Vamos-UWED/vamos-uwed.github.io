@@ -78,7 +78,7 @@ const GL = Object.fromEntries(GLOSS.split('\n').map(l => { const i = l.indexOf('
 const low = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 function reading() {
   const w = S.words;
-  show(`<h1>Чтение</h1><p class="lead">Сказки, басни и рассказы на простом испанском. Наведи на слово или нажми на него, и увидишь перевод.</p>
+  show(`<h1>Чтение</h1><p class="lead">Сказки, басни и рассказы на простом испанском. Наведи на слово или нажми на него, и увидишь перевод. Под каждым абзацем есть кнопка с переводом целиком.</p>
   <div class="books">${STORIES.map((s, i) => s.gone ? '' : `<a class="book" href="#read-${i}" style="--i:${i}">${ART.book(s, i)}<span class="in"><small>${s.lv === 1 ? 'Легко' : 'Чуть сложнее'}${S.read[i] ? ' ✓' : ''}</small><h3 lang="es">${s.t}</h3><span>${s.d}</span></span></a>`).join('')}</div>
   <h2 style="margin-top:44px">Мои слова</h2>${w.length ? `<section class="card" style="margin-top:14px"><div class="words">${w.map(([es, ru], i) => `<div class="mw">${sayBtn(es, ru)}<button class="x" data-x="${i}" aria-label="Удалить: ${esc(es)}">✕</button></div>`).join('')}</div>${w.length > 3 ? '<div class="row next"><button class="btn" id="lw">Учить мои слова</button></div>' : '<p class="soft" style="margin-top:12px">Добавь хотя бы 4 слова, и появится тренировка.</p>'}</section>` : '<p class="lead">Пока пусто. Нажми на слово в тексте и выбери «В мои слова».</p>'}`);
   $$('[data-x]').forEach(b => b.onclick = () => { S.words.splice(+b.dataset.x, 1); save(); const y = scrollY; reading(); scrollTo(0, y); });
@@ -95,12 +95,20 @@ function story(i) {
     return t.map((x, k) => /[\p{L}\p{N}]/u.test(x) ? `<span class="w" role="button" tabindex="0" data-w="${esc(low(x))}"${ph[k] !== undefined ? ` data-p="${ph[k]}"` : ''}>${esc(x)}</span>` : esc(x)).join('');
   };
   show(`<a class="back" href="#reading">← Все тексты</a><h1 lang="es">${s.t}</h1><p class="lead"><span>${s.d}</span>. <span data-ntr>${s.by}</span></p>
-  <section class="card text"><div class="row"><button class="btn" id="all">${I.sound.replace('<svg', '<svg width="22" height="22"')} <span>Слушать весь текст</span></button><button class="link" id="stop">Стоп</button></div>
-  ${s.p.map((p, n) => `<div class="par"><button class="ps" data-n="${n}" aria-label="Слушать абзац ${n + 1}">${I.sound}</button><p lang="es">${para(p)}</p></div>`).join('')}</section>
-  <h2 style="margin-top:36px">Проверь себя</h2><div id="qs">${s.q.map(([q, a], n) => `<section class="card" style="margin-top:14px" data-q="${n}"><p class="big" lang="es" style="margin-top:0">${esc(q)}</p><div class="opts">${shuffle(a.split('|')).map(o => `<button class="opt" lang="es" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></section>`).join('')}</div><div id="end" aria-live="polite"></div>`);
-  const sents = t => t.match(/[^.!?]+[.!?]+[»”]?/g) || [t];
-  $('#all').onclick = () => sayAll(s.p.flatMap(sents)); $('#stop').onclick = hush;
-  $$('.ps').forEach(b => b.onclick = () => sayAll(sents(s.p[b.dataset.n])));
+  <section class="card text"><div class="row"><button class="btn" id="all">${I.sound.replace('<svg', '<svg width="22" height="22"')} <span>Слушать весь текст</span></button><button class="link" id="stop">Стоп</button>${s.ru?.length ? `<button class="btn alt" id="trall" aria-pressed="false">Показать весь перевод</button>` : ''}</div>
+  ${s.p.map((p, n) => `<div class="par"><button class="ps" data-n="${n}" aria-label="Слушать абзац ${n + 1}">${I.sound}</button><div><p lang="es">${para(p)}</p>${s.ru?.[n] ? `<button class="link trb" aria-expanded="false" aria-controls="tr${n}">Перевод</button><p class="tr" id="tr${n}" lang="ru" data-ntr hidden>${esc(s.ru[n])}</p>` : ''}</div></div>`).join('')}</section>
+  <h2 style="margin-top:36px">Проверь себя</h2><div id="qs">${s.q.map(([q, a], n) => `<section class="card" style="margin-top:14px" data-q="${n}"><div class="qh"><button class="ps" data-say="${esc(q)}" aria-label="Послушать: ${esc(q)}">${I.sound}</button><p class="big" lang="es">${esc(q)}</p></div><div class="opts">${shuffle(a.split('|')).map(o => `<button class="opt" lang="es" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></section>`).join('')}</div><div id="end" aria-live="polite"></div>`);
+  // звук: кнопка светится, пока читают её абзац
+  const read = async n => { const b = $(`.ps[data-n="${n}"]`); b.classList.add('playing'); try { await sayAll([s.p[n]]); } finally { b.classList.remove('playing'); } };
+  let run = 0; const here = $('#all');
+  here.onclick = async () => { const me = ++run; for (let n = 0; n < s.p.length && me === run && here.isConnected; n++) { const p = read(n), id = sayId; await p; if (id !== sayId) break; } };
+  $('#stop').onclick = () => { run++; hush(); };
+  $$('.ps[data-n]').forEach(b => b.onclick = () => { run++; read(+b.dataset.n); });
+  // перевод абзацев
+  const tb = $$('.trb'), isOn = b => b.getAttribute('aria-expanded') === 'true', turn = (b, on) => { b.setAttribute('aria-expanded', on); b.textContent = on ? 'Скрыть перевод' : 'Перевод'; b.nextElementSibling.hidden = !on; };
+  const sum = () => { const x = $('#trall'); if (!x) return; const on = tb.every(isOn); x.setAttribute('aria-pressed', on); x.textContent = on ? 'Скрыть весь перевод' : 'Показать весь перевод'; };
+  tb.forEach(b => b.onclick = () => { turn(b, !isOn(b)); sum(); });
+  if ($('#trall')) $('#trall').onclick = () => { const on = !tb.every(isOn); tb.forEach(b => turn(b, on)); sum(); };
   let left = s.q.length, right = 0; const nx = STORIES.findIndex((x, k) => k > i && !x.gone); if (!left) S.read[i] ||= 1;
   $$('[data-q]').forEach(c => $$('.opt', c).forEach(b => b.onclick = () => {
     const a = s.q[c.dataset.q][1].split('|')[0], ok = b.dataset.v === a; if (ok) right++; else b.classList.add('wrong', 'shake');

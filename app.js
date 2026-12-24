@@ -106,7 +106,7 @@ const sync = () => syncing ||= (async () => {
 /* ---------- возможности Claude: AI, голос, микрофон ---------- */
 // aiGate: админ может выключить AI для учеников
 let aiReal = null; const aiGate = () => { ai = site().ai || cloud.admin ? aiReal : null; };
-let ai = null, tts = null, dict = null, dictBlocked = false, dictReady = false, aiReady = false;
+let ai = null, dict = null, dictBlocked = false, dictReady = false, aiReady = false;
 const cap = name => Promise.resolve(window.claude?.use?.(name)).catch(() => null);
 (cloud.mode === 'claude' ? cap('sample') : Promise.resolve(cloud.sample)).then(x => { aiReal = x || null; aiGate(); aiReady = true; document.dispatchEvent(new Event('caps')); });
 cap('tts').then(x => { tts = x || null; });
@@ -129,28 +129,8 @@ cloud.onChange = async () => { synced = false; if (cloud.user) { ghost = false; 
 addEventListener('online', () => sync().catch(() => {}));
 addEventListener('visibilitychange', () => { if (document.hidden) flush().catch(() => {}); });
 
-const esVoice = () => { try { const v = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)); return v.find(x => x.voiceURI === S.voice) || v.find(v => /es.ES/i.test(v.lang)) || v[0]; } catch { return null; } };
-try { speechSynthesis.getVoices(); } catch {}
-const canSpeak = () => !!(tts || esVoice());
-function say(text) {
-  text = text.replace(/[«»]/g, '').replace(/ — /g, '. ');
-  const v = esVoice(), viaClaude = () => tts?.speak(text, { language: 'es', rate: +S.rate || .9 }).catch(() => {});
-  if (!v) return viaClaude();
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = +S.rate || .88;
-    u.onerror = e => { if (!/interrupted|canceled/.test(e.error)) viaClaude(); };
-    speechSynthesis.speak(u);
-  } catch { viaClaude(); }
-}
-// несколько фраз подряд: длинный текст одним куском некоторые браузеры обрывают
-function sayAll(list) {
-  hush(); const v = esVoice(); if (!v) return say(list.join(' '));
-  for (const t of list) { const u = new SpeechSynthesisUtterance(t.replace(/[«»]/g, '').trim()); u.voice = v; u.lang = v.lang; u.rate = +S.rate || .88; speechSynthesis.speak(u); }
-}
-function hush() { try { speechSynthesis.cancel(); } catch {} try { tts?.stop(); } catch {} }
 const sayBtn = (es, sub = '') => `<button class="say" data-say="${esc(es)}">${I.sound}<span>${sub ? `<b>${esc(es)}</b><span class="soft">${esc(sub)}</span>` : esc(es)}</span></button>`;
-document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (!b) return; b.classList.add('playing'); say(b.dataset.say).finally(() => b.classList.remove('playing')); });
 
 const AI_ERR = { not_granted: 'AI выключен для этой страницы. Разреши доступ к Claude и обнови страницу.', rate_limited: 'Слишком много запросов. Подожди немного и попробуй ещё раз.', session_expired: 'Войди в Claude заново.', signed_out: 'Войди в аккаунт, и AI заработает.', daily_limit: 'На сегодня вопросы к AI закончились. Завтра будут новые.' };
 const aiErr = e => AI_ERR[e?.code] || 'AI сейчас не ответил. Нажми ещё раз.';

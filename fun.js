@@ -241,5 +241,5 @@ function makeUnit(u) {
 }
 function makeStory(s) {
   const w = parsePairs(s.words); for (const x of w) if (!/\s/.test(x.es)) GL[low(x.es)] ||= { ru: x.ru, syn: '', base: '' };
-  return { t: safe(s.t), d: safe(s.d), by: safe(s.by), lv: +s.lv === 2 ? 2 : 1, c: '#2743e3', p: String(s.text || '').split('\n').map(safe).filter(Boolean), phr: w.filter(x => /\s/.test(x.es)).map(x => x.es + '=' + x.ru), q: String(s.q || '').split('\n').map(l => { const i = l.indexOf('='); return i < 0 ? null : [safe(l.slice(0, i)), l.slice(i + 1).split('|').map(safe).filter(Boolean).join('|')]; }).filter(x => x && x[0] && x[1].includes('|')) };
+  return { t: safe(s.t), d: safe(s.d), by: safe(s.by), lv: +s.lv === 2 ? 2 : 1, c: '#2743e3', p: String(s.text || '').split('\n').map(safe).filter(Boolean), ru: String(s.tr || '').split('\n').map(safe).filter(Boolean), phr: w.filter(x => /\s/.test(x.es)).map(x => x.es + '=' + x.ru), q: String(s.q || '').split('\n').map(l => { const i = l.indexOf('='); return i < 0 ? null : [safe(l.slice(0, i)), l.slice(i + 1).split('|').map(safe).filter(Boolean).join('|')]; }).filter(x => x && x[0] && x[1].includes('|')) };
 }

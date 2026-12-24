@@ -655,7 +655,14 @@ El, la, los, las, множественное число и прилагател�
 Уроки от преподавателя|O‘qituvchidan darslar|Lessons from your teacher
 Суп из букв|Harflar sho‘rvasi|Letter soup
 Найди шесть слов в сетке из букв.|Harflar jadvalidan oltita so‘z top.|Find six words in the letter grid.
-Солнечные очки|Quyosh ko‘zoynagi|Sunglasses`;
+Солнечные очки|Quyosh ko‘zoynagi|Sunglasses
+Сказки, басни и рассказы на простом испанском. Наведи на слово или нажми на него, и увидишь перевод. Под каждым абзацем есть кнопка с переводом целиком.|Oddiy ispan tilida ertak, masal va hikoyalar. So‘z ustiga olib bor yoki uni bos, tarjimasi chiqadi. Har bir xatboshi ostida butun tarjima tugmasi bor (rus tilida).|Tales, fables and stories in simple Spanish. Hover over a word or tap it to see the translation. Under each paragraph there is a button with the full translation (in Russian).
+Показать весь перевод|Butun tarjimani ko‘rsatish|Show the full translation
+Скрыть весь перевод|Butun tarjimani yashirish|Hide the full translation
+Скрыть перевод|Tarjimani yashirish|Hide translation
+Голос сайта|Sayt ovozi|Site voice
+Нет звука|Ovoz yo‘q|No sound
+Проверь интернет и громкость, потом нажми ещё раз.|Internet va ovoz balandligini tekshir, keyin yana bos.|Check your internet and volume, then tap again.`;
 const I18N = (() => {
   const exact = { uz: new Map(), en: new Map() }, pat = { uz: [], en: [] };
   const load = () => { for (const l of STRINGS.split('\n')) { const [ru, uz, en] = l.split('|'); for (const [k, v] of [['uz', uz], ['en', en]]) if (ru.includes('{}')) pat[k].push([new RegExp('^' + ru.split('{}').map(x => x.replace(/[.*+?^$()[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]); else exact[k].set(ru, v); } };
