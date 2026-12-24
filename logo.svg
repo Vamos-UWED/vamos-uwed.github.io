@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><clipPath id="c"><circle cx="128" cy="128" r="120"/></clipPath></defs><g clip-path="url(#c)"><rect width="256" height="256" fill="#1c4f8f"/><g fill="none" stroke="#8fbdf0" stroke-width="4" opacity=".6"><path d="M8 128h240M22 72h212M22 184h212M128 8v240"/><ellipse cx="128" cy="128" rx="58" ry="120"/><ellipse cx="128" cy="128" rx="100" ry="120"/></g><path d="M28 256c4-46 44-62 100-62s96 16 100 62z" fill="#14233b"/><path d="M92 190l36 40 36-40z" fill="#fff"/><path d="M117 203h22l-5 14 9 39h-30l9-39z" fill="#e2391f"/><g transform="translate(28 36) scale(1)"><g><ellipse cx="38" cy="66" rx="25" ry="12" fill="#6b3119" transform="rotate(-14 38 66)"/><ellipse cx="38" cy="67" rx="15" ry="6" fill="#e7a98c" transform="rotate(-14 38 67)"/></g>
+<g><ellipse cx="162" cy="66" rx="25" ry="12" fill="#5a2712" transform="rotate(14 162 66)"/><ellipse cx="162" cy="67" rx="15" ry="6" fill="#d99578" transform="rotate(14 162 67)"/></g>
+<path d="M62 50C36 48 20 32 24 6c10 18 28 22 50 24z" fill="#fbf0d3"/><path d="M138 50c26-2 42-18 38-44-10 18-28 22-50 24z" fill="#e8d9b2"/>
+<path d="M50 66c-2-44 102-44 100 0 4 38-8 62-22 82H72C58 128 46 104 50 66z" fill="#8a4424"/><path d="M112 34c26 3 40 14 38 32 4 38-8 62-22 82h-20c28-38 26-80 4-114z" fill="#6f3319"/>
+<path d="M74 36c4-16 18-6 24-18 6 12 24 2 28 18-10 14-20 6-26 14-6-8-18 0-26-14z" fill="#3b1a0e"/>
+<g><ellipse cx="78" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="81" cy="83" r="7.5" fill="#1b120d"/><circle cx="84" cy="79" r="2.5" fill="#fff"/></g>
+<g><ellipse cx="122" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="119" cy="83" r="7.5" fill="#1b120d"/><circle cx="122" cy="79" r="2.5" fill="#fff"/></g>
+<ellipse cx="100" cy="130" rx="44" ry="29" fill="#f0bd9b"/><path d="M118 104c34 8 34 46-4 54 18-14 20-36 4-54z" fill="#dfa07b"/>
+<ellipse cx="84" cy="121" rx="6" ry="8" fill="#6f3319"/><ellipse cx="116" cy="121" rx="6" ry="8" fill="#6f3319"/>
+<path d="M90 128a10 10 0 1 0 20 0" fill="none" stroke="#f8ab1c" stroke-width="5"/>
+<path d="M80 143q20 15 40 0" fill="none" stroke="#5a2712" stroke-width="4" stroke-linecap="round"/></g></g><circle cx="128" cy="128" r="120" fill="none" stroke="#f8ab1c" stroke-width="12"/></svg>
