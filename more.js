@@ -12,27 +12,29 @@ const NAV = [
   ['speaking', 'Speaking', '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>'],
   ['writing', 'Письмо', '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],
   ['test', 'Тест', '<path d="M5 4h14v16H5zM8 9l1.500 1.500L12 8M8 15l1.500 1.500L12 14M14.500 10H16M14.500 16H16"/>'],
+  ['shop', 'Магазин', '<path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2M9 13a3 3 0 0 0 6 0"/>'],
+  ['chat', 'Сообщения', '<path d="M4 5h16v11H11l-4 4v-4H4zM8 9.500h8M8 12.500h5"/>'],
   ['board', 'Рейтинг', '<path d="M4 20v-7h5v7M9.500 20V6h5v14M15 20v-9h5v9M3 20h18"/>'],
   ['me', 'Мой прогресс', '<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.700l-5.500 3 1.200-6.100L3.200 9.400l6.100-.8z"/>'],
   ['settings', 'Настройки', '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'],
   ['admin', 'Админ', '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>']
 ];
-const DOCK = ['home', 'drill', 'reading', 'games'];
+const DOCK = ['home', 'drill', 'games', 'chat'];
 const LANGS = [['ru', 'Русский'], ['uz', "O‘zbekcha"], ['en', 'English']];
 function drawMenu() {
-  const link = ([h, t, d]) => `<a class="tab" href="#${h}">${ic(d)}<span>${t}</span></a>`;
+  const link = ([h, t, d]) => `<a class="tab" href="#${h}">${ic(d)}<span>${t}</span>${h === 'chat' ? '<i class="cnt" data-ntr hidden></i>' : ''}</a>`;
   $('#links').innerHTML = NAV.filter(n => n[0] === 'admin' ? cloud.admin : cloud.admin || !site().hideTabs.includes(n[0])).map(link).join('');
   $('#dock').innerHTML = NAV.filter(n => DOCK.includes(n[0])).map(link).join('') + `<button class="tab" id="more">${ic('<path d="M4 7h16M4 12h16M4 17h16"/>')}<span>Ещё</span></button>`;
   const open = on => { document.body.classList.toggle('drawer', on); if (on) $('#side a').focus({ preventScroll: true }); };
   $('#dock #more').onclick = () => open(!document.body.classList.contains('drawer'));
   $('#shade').onclick = () => open(false);
-  drawMe(); markTab();
+  drawMe(); markTab(); drawBell();
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('drawer'); });
 function drawMe() {
   const guest = ghost || cloud.mode === 'supabase' && !cloud.user;
-  $('#me').innerHTML = `<a class="me" href="#${guest ? 'settings' : 'me'}">${avatarHtml(S.avatar, S.nick)}<span><b data-ntr>${esc(S.nick || '')}</b>${S.nick ? '' : `<b>${ghost ? 'Призрак' : guest ? 'Войти' : 'Мой профиль'}</b>`}<small><span>Уровень</span> <span data-ntr>${levelOf(S.xp).n}</span></small></span></a>`;
-  $('#topme').innerHTML = avatarHtml(S.avatar, S.nick);
+  $('#me').innerHTML = `<a class="me" href="#${guest ? 'settings' : 'me'}">${avatarHtml(S.avatar, S.nick, myLook())}<span>${S.nick ? `<b>${nameHtml(S.nick, myLook())}</b>` : `<b>${ghost ? 'Призрак' : guest ? 'Войти' : 'Мой профиль'}</b>`}<small><span>Уровень</span> <span data-ntr>${levelOf(S.xp).n}</span></small></span></a>`;
+  $('#topme').innerHTML = avatarHtml(S.avatar, S.nick, myLook());
 }
 function markTab() {
   const h = (location.hash.slice(1) || 'home').split('-')[0], tab = { unit: 'home', read: 'reading' }[h] || h;
@@ -54,12 +56,6 @@ const AV = [
   ['#5f6f7a', '<circle cx="32" cy="32" r="22" fill="#fff"/><path d="M32 22l9 7-3 11H26l-3-11z" fill="#14251e"/><path d="M32 22V11M41 29l11-3M38 40l6 10M26 40l-6 10M23 29l-11-3" stroke="#14251e" stroke-width="3"/>']
 ];
 const isPhoto = a => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a || '');
-function avatarHtml(a, nick) {
-  if (isPhoto(a)) return `<img class="av" src="${a}" alt="">`;
-  const m = /^a(\d+)$/.exec(a || ''), x = m && AV[m[1]];
-  if (!x) return `<span class="av" data-ntr aria-hidden="true">${esc([...(nick || '?').trim()][0]?.toUpperCase() || '?')}</span>`;
-  return `<span class="av" style="background:${x[0]}" aria-hidden="true">${x[1] ? `<svg viewBox="0 0 64 64">${x[1]}</svg>` : `<svg viewBox="-6 -8 212 190">${bullParts}</svg>`}</span>`;
-}
 const shrink = file => new Promise((ok, no) => {
   const u = URL.createObjectURL(file), im = new Image();
   im.onload = () => { const c = document.createElement('canvas'), s = Math.min(im.width, im.height); c.width = c.height = 128; c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 128, 128); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)); };

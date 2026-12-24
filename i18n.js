@@ -662,7 +662,141 @@ El, la, los, las, множественное число и прилагател�
 Скрыть перевод|Tarjimani yashirish|Hide translation
 Голос сайта|Sayt ovozi|Site voice
 Нет звука|Ovoz yo‘q|No sound
-Проверь интернет и громкость, потом нажми ещё раз.|Internet va ovoz balandligini tekshir, keyin yana bos.|Check your internet and volume, then tap again.`;
+Проверь интернет и громкость, потом нажми ещё раз.|Internet va ovoz balandligini tekshir, keyin yana bos.|Check your internet and volume, then tap again.
+Цвета выглядят странно?|Ranglar g‘alati ko‘rinyaptimi?|Do the colors look odd?
+Тёмный режим браузера Samsung перекрашивает сайт. В Chrome цвета будут правильные.|Samsung brauzerining tungi rejimi sayt ranglarini o‘zgartiradi. Chrome’da ranglar to‘g‘ri bo‘ladi.|The Samsung browser’s dark mode recolors the site. In Chrome the colors will be right.
+Открыть в Chrome|Chrome’da ochish|Open in Chrome
+Всё нормально|Hammasi joyida|It looks fine
+Магазин|Do‘kon|Shop
+монет|tanga|coins
+Монеты даются за учёбу: 10 очков = 1 монета. Нажми на вещь и сначала примерь её, это бесплатно.|Tangalar o‘qish uchun beriladi: 10 ball = 1 tanga. Buyumni bos va avval kiyib ko‘r, bu bepul.|You earn coins by studying: 10 points = 1 coin. Tap an item and try it on first, it is free.
+Подарок дня|Kun sovg‘asi|Daily gift
+Сегодняшний подарок уже у тебя. Приходи завтра, будет больше.|Bugungi sovg‘a olindi. Ertaga kel, ko‘proq bo‘ladi.|Collected for today. Come back tomorrow for more.
+Забрать: +{}|Olish: +{}|Collect: +{}
+Пиньята|Pinyata|Piñata
+Разбить пиньяту|Pinyatani yorish|Smash the piñata
+Внутри вещь, которой у тебя нет. Шансы: обычная 55%, редкая 33%, эпическая 12%.|Ichida senda yo‘q buyum bor. Imkoniyat: oddiy 55%, noyob 33%, epik 12%.|Inside is an item you do not have. Odds: common 55%, rare 33%, epic 12%.
+Разбить: {}|Yorish: {}|Smash: {}
+Заморозка серии|Seriyani muzlatish|Streak freeze
+Если день пропущен, серия не сгорит. Срабатывает сама. Можно держать две.|Bir kun o‘tkazib yuborsang ham seriya saqlanadi. O‘zi ishlaydi. Ikkitagacha saqlash mumkin.|Miss a day and your streak survives. It works by itself. You can hold two.
+У тебя есть:|Senda bor:|You have:
+Больше двух нельзя|Ikkitadan ko‘p mumkin emas|Two is the limit
+Скидки дня|Kun chegirmalari|Deals of the day
+Минус 30%, завтра будут другие вещи|30% chegirma, ertaga boshqa buyumlar bo‘ladi|30% off, different items tomorrow
+Что купить|Nima sotib olish|What to buy
+Только мои вещи|Faqat mening buyumlarim|Only my items
+Здесь пока ничего твоего нет.|Bu yerda hali sening buyuming yo‘q.|Nothing of yours here yet.
+Надето|Kiyilgan|Wearing
+Твоё|Seniki|Yours
+За награду|Mukofot uchun|For an award
+Сначала награда: {}|Avval mukofot: {}|Earn the award first: {}
+Откроется на уровне {}|{}-darajada ochiladi|Unlocks at level {}
+Так тебя видят другие. Выбери вещь и примерь.|Boshqalar seni shunday ko‘radi. Buyum tanla va kiyib ko‘r.|This is how others see you. Pick an item and try it on.
+Не хватает монет: {}. Это {} очков.|{} tanga yetmaydi. Bu {} ball.|You need {} more coins. That is {} points.
+Пиньята пустая|Pinyata bo‘sh|The piñata is empty
+У тебя уже есть всё, что в ней бывает.|Undagi hamma narsa senda bor.|You already have everything it can hold.
+Не хватает монет|Tanga yetmaydi|Not enough coins
+Нужно {}, а у тебя {}.|{} kerak, senda {}.|You need {}, you have {}.
+Общий чат для всех|Hamma uchun umumiy chat|A chat for everyone
+Пишем только по-испански, ошибаться можно|Faqat ispancha yozamiz, xato qilish mumkin|Spanish only, mistakes are fine
+Вопросы по урокам и домашке|Darslar va uy vazifasi bo‘yicha savollar|Questions about lessons and homework
+Слишком быстро. Подожди полминуты.|Juda tez. Yarim daqiqa kut.|Too fast. Wait half a minute.
+Админ запретил тебе писать на один день.|Admin senga bir kun yozishni taqiqladi.|The admin has muted you for one day.
+Этот человек не принимает сообщения.|Bu odam xabar qabul qilmaydi.|This person does not accept messages.
+Подожди ответа, потом можно писать дальше.|Javobni kut, keyin yana yozish mumkin.|Wait for a reply, then you can write more.
+Админ пока выключил сообщения.|Admin hozircha xabarlarni o‘chirib qo‘ygan.|The admin has turned messages off for now.
+Сначала впиши имя в настройках.|Avval sozlamalarda ismingni yoz.|Add your name in the settings first.
+Этого человека больше нет на сайте.|Bu odam endi saytda yo‘q.|This person is no longer on the site.
+Доступ закрыт.|Kirish yopilgan.|Access is closed.
+Напиши от 1 до 500 знаков.|1 dan 500 tagacha belgi yoz.|Write 1 to 500 characters.
+Не отправилось. Проверь интернет и нажми ещё раз.|Yuborilmadi. Internetni tekshir va yana bos.|Not sent. Check your internet and try again.
+Новые сообщения|Yangi xabarlar|New messages
+Непрочитанных: {}|O‘qilmagan: {}|Unread: {}
+Новое сообщение|Yangi xabar|New message
+{}: подарок!|{}: sovg‘a!|{}: a gift!
+{} уже есть, поэтому +{} монет|{} senda bor, shuning uchun +{} tanga|You already have {}, so +{} coins
+{} ({}). Надень в магазине.|{} ({}). Do‘konda kiyib ol.|{} ({}). Put it on in the shop.
+Ответ тебе:|Senga javob:|Reply to you:
+Уведомления|Bildirishnomalar|Notifications
+Все сообщения|Barcha xabarlar|All messages
+Пока тихо. Здесь появятся сообщения, ответы и награды.|Hozircha tinch. Xabarlar, javoblar va mukofotlar shu yerda chiqadi.|All quiet. Messages, replies and awards will show up here.
+Показывать, когда я в другой вкладке|Boshqa vkladkada bo‘lganimda ham ko‘rsat|Show them when I am in another tab
+Написать|Yozish|Message
+Подарить|Sovg‘a qilish|Send a gift
+Личные сообщения закрыты.|Shaxsiy xabarlar yopiq.|Direct messages are closed.
+Заблокировать|Bloklash|Block
+Разблокировать|Blokdan chiqarish|Unblock
+Точно заблокировать?|Rostdan bloklaysanmi?|Really block?
+Вы не видите сообщения друг друга.|Bir-biringizning xabarlaringizni ko‘rmaysiz.|You do not see each other’s messages.
+Открыть в админке|Admin panelida ochish|Open in the admin panel
+Подарок для|Sovg‘a kimga:|A gift for
+Выбери вещь|Buyum tanla|Pick an item
+Пока не хватает монет. Реши пару уроков и возвращайся.|Hozircha tanga yetmaydi. Bir-ikki dars ishlab, qaytib kel.|Not enough coins yet. Do a couple of lessons and come back.
+Подарить за {}|{} tangaga sovg‘a qilish|Send for {}
+Сообщения|Xabarlar|Messages
+Общение работает на сайте в интернете, там у каждого свой аккаунт.|Suhbat internetdagi saytda ishlaydi, u yerda har kimning o‘z akkaunti bor.|Chat works on the public site, where everyone has an account.
+Открыть сайт|Saytni ochish|Open the site
+Войди или зарегистрируйся, чтобы писать другим.|Boshqalarga yozish uchun kir yoki ro‘yxatdan o‘t.|Sign in or register to write to others.
+Сообщения сейчас не загрузились. Обнови страницу.|Xabarlar yuklanmadi. Sahifani yangila.|Messages did not load. Refresh the page.
+Сообщения ещё не включены. Выполни новый schema.sql в Supabase, раздел SQL Editor.|Xabarlar hali yoqilmagan. Supabase, SQL Editor bo‘limida yangi schema.sql ni ishga tushir.|Messages are not on yet. Run the new schema.sql in Supabase, SQL Editor.
+Сообщения скоро появятся.|Xabarlar tez orada paydo bo‘ladi.|Messages are coming soon.
+Выбери комнату или человека.|Xona yoki odamni tanla.|Pick a room or a person.
+Личные|Shaxsiy|Direct
+Ты:|Sen:|You:
+Пока пусто. Нажми на человека в рейтинге или в чате и напиши ему.|Hozircha bo‘sh. Reytingda yoki chatda odamni bos va unga yoz.|Empty so far. Tap a person in the leaderboard or in chat and write to them.
+Показать раньше|Oldingilarini ko‘rsatish|Show earlier
+Подарок|Sovg‘a|Gift
+Действия|Amallar|Actions
+Здесь пока пусто. Начни разговор!|Bu yer hali bo‘sh. Suhbatni boshla!|Nothing here yet. Start the conversation!
+Ответить|Javob berish|Reply
+Скопировать|Nusxa olish|Copy
+Удалить|O‘chirish|Delete
+Пожаловаться|Shikoyat qilish|Report
+Точно удалить?|Rostdan o‘chirasanmi?|Really delete?
+Отправить админу?|Adminga yuborilsinmi?|Send to the admin?
+Спасибо|Rahmat|Thank you
+Админ посмотрит это сообщение.|Admin bu xabarni ko‘rib chiqadi.|The admin will look at this message.
+Не отвечать|Javob bermaslik|Cancel reply
+в сети|onlayn|online
+не в сети|oflayn|offline
+Сначала впиши имя, чтобы тебя узнали.|Avval ismingni yoz, shunda seni tanishadi.|Add your name first so people know who you are.
+Правила простые.|Qoidalar oddiy.|The rules are simple.
+Пиши вежливо, без оскорблений и рекламы. Не отправляй пароли, адреса и номера карт. Комнаты читают все. Личную переписку в админке не видно, но если на сообщение пожаловались, админ его прочитает.|Xushmuomala yoz, haqorat va reklamasiz. Parol, manzil va karta raqamlarini yuborma. Xonalarni hamma o‘qiydi. Shaxsiy yozishma admin panelida ko‘rinmaydi, lekin xabar ustidan shikoyat tushsa, admin uni o‘qiydi.|Be polite, no insults or ads. Do not send passwords, addresses or card numbers. Everyone reads the rooms. Direct messages are not shown in the admin panel, but if a message is reported, the admin will read it.
+Понятно|Tushunarli|Got it
+Смайлики|Smayliklar|Emoji
+Сообщение|Xabar|Message
+Сообщение…|Xabar…|Message…
+Аватарки|Avatarlar|Avatars
+Рамки|Ramkalar|Frames
+Теги|Teglar|Tags
+Шапки|Bosh kiyimlar|Hats
+Лицо|Yuz|Face
+Шея|Bo‘yin|Neck
+Цвет быка|Buqa rangi|Bull colour
+Мопед|Moped|Scooter
+Любимцы|Hayvonchalar|Pets
+Цвет имени|Ism rangi|Name colour
+Фон карточки|Kartochka foni|Card background
+Салют|Salyut|Fireworks
+обычная|oddiy|common
+редкая|noyob|rare
+эпическая|epik|epic
+легендарная|afsonaviy|legendary
+Серия спасена|Seriya saqlandi|Streak saved
+Вчера сработала заморозка.|Kecha muzlatish ishladi.|Your freeze was used yesterday.
+Купи первую вещь в магазине|Do‘kondan birinchi buyumni sotib ol|Buy your first item in the shop
+Собери 15 вещей|15 ta buyum yig‘|Collect 15 items
+Собери 50 вещей|50 ta buyum yig‘|Collect 50 items
+Подари другу вещь|Do‘stingga buyum sovg‘a qil|Give a friend an item
+Ещё аватарки, рамки и теги|Yana avatarlar, ramkalar va teglar|More avatars, frames and tags
+Дней подряд|Ketma-ket kunlar|Day streak
+Награды|Mukofotlar|Awards
+Кто может написать мне первым|Menga birinchi kim yoza oladi|Who can message me first
+Все|Hamma|Everyone
+Никто|Hech kim|No one
+Звук новых сообщений|Yangi xabarlar ovozi|New message sound
+Включён|Yoqilgan|On
+Выключен|O‘chirilgan|Off`;
 const I18N = (() => {
   const exact = { uz: new Map(), en: new Map() }, pat = { uz: [], en: [] };
   const load = () => { for (const l of STRINGS.split('\n')) { const [ru, uz, en] = l.split('|'); for (const [k, v] of [['uz', uz], ['en', en]]) if (ru.includes('{}')) pat[k].push([new RegExp('^' + ru.split('{}').map(x => x.replace(/[.*+?^$()[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]); else exact[k].set(ru, v); } };

@@ -2,7 +2,7 @@
 // Уровни, цели на день и неделю, достижения, гардероб быка, звуки и дополнительные игры.
 
 /* ---------- настройки сайта от админа ---------- */
-const SITE0 = { title: '', lead: '', note: '', noteColor: 'sun', noteTill: '', reg: true, ghost: true, ai: true, aiLimit: 40, x2: false, hideUnits: [], hideTabs: [], hideGames: [], units: [], stories: [] };
+const SITE0 = { title: '', lead: '', note: '', noteColor: 'sun', noteTill: '', reg: true, ghost: true, ai: true, chat: true, aiLimit: 40, x2: false, hideUnits: [], hideTabs: [], hideGames: [], units: [], stories: [] };
 let siteData = { ...SITE0 }, mine = {};
 const site = () => siteData;
 const OWN_FROM = 34, READ_FROM = 8; // номера своих уроков и текстов начинаются после встроенных
@@ -27,7 +27,7 @@ function drawNote() {
 }
 // после входа: поправка очков от админа и личные сообщения
 function arrive() {
-  if (mine.block) return;
+  pollBell(); if (mine.block) return;
   if (mine.adj !== undefined && +mine.adj !== (S.adjd || 0)) { S.xp = Math.max(0, S.xp + (+mine.adj || 0) - (S.adjd || 0)); S.adjd = +mine.adj || 0; save(); }
   const fresh = (mine.mail || []).filter(m => m.at > S.mail).slice(-3);
   for (const m of fresh) toast(MAIL_IC, 'Сообщение от админа', m.text, 9000);
@@ -41,7 +41,7 @@ function beep(kind) {
   if (S.sfx === 'off') return;
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-    const notes = { ok: [660, 880], no: [220, 175], win: [523, 659, 784, 1047], coin: [988, 1319], tap: [520] }[kind];
+    const notes = { ok: [660, 880], no: [220, 175], win: [523, 659, 784, 1047], coin: [988, 1319], tap: [520], msg: [784, 1175] }[kind];
     notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * .09; o.type = kind === 'no' ? 'sawtooth' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(kind === 'no' ? .05 : .11, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .24); });
   } catch {}
 }
@@ -62,7 +62,7 @@ function plusOne(n) {
 const RANKS = [[1, 'Turista'], [3, 'Viajero'], [6, 'Amigo'], [9, 'Estudiante'], [13, 'Hablante'], [17, 'Diplomático'], [22, 'Embajador'], [30, 'Leyenda']];
 const need = n => 50 * n * (n - 1);
 function levelOf(xp) { let n = 1; while (need(n + 1) <= xp) n++; const a = need(n), b = need(n + 1); return { n, p: Math.round((xp - a) / (b - a) * 100), left: b - xp, name: RANKS.filter(r => r[0] <= n).at(-1)[1] }; }
-const coins = () => Math.max(0, Math.floor(S.xp / 10) - S.spent);
+const coins = () => Math.max(0, Math.floor(S.xp / 10) + S.bonus - S.spent);
 
 /* ---------- цели ---------- */
 const QIC = { xp: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tasks: '<path d="M4 12l5 5L20 6"/>', games: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5M16 12.500h.01"/>', talk: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', write: '<path d="M4 20l4-1L20 7l-3-3L5 16z"/>', read: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>', cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11q2 0 2 2v12"/>', drill: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', perfect: '<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.700l-5.500 3 1.200-6.100L3.200 9.400l6.100-.8z"/>' };
@@ -86,8 +86,8 @@ const chest = (l, got, id, n) => ready1(l) && !got ? `<div class="row" style="ma
 function dash() {
   const L = levelOf(S.xp), q = daily();
   return `<div class="dash">${ghostBar()}<section class="card"><div class="lvl"><div class="ring" style="--p:${L.p}%"><b data-ntr>${L.n}</b></div><div style="min-width:0"><h2 lang="es">${L.name}</h2><p class="soft">До следующего уровня: ${L.left}</p></div></div>
-  <div class="kpi"><span><b data-ntr>${S.xp}</b> <span>очков</span></span><span><span>Дней подряд:</span> <b data-ntr>${S.day === today() || S.day === today(-1) ? S.streak : 0}</b></span><span><span>Монеты:</span> <b data-ntr>${coins()}</b></span></div>
-  <div class="row" style="margin-top:16px"><a class="btn alt" href="#me">Мой прогресс</a><a class="link" href="#drill">Тренажёр</a></div></section>
+  <div class="kpi"><span><b data-ntr>${S.xp}</b> <span>очков</span></span><span><span>Дней подряд:</span> <b data-ntr>${streakNow()}</b></span><span><span>Монеты:</span> <b data-ntr>${coins()}</b></span></div>
+  <div class="row" style="margin-top:16px"><a class="btn alt" href="#me">Мой прогресс</a><a class="link" href="#shop">Магазин</a></div></section>
   <section class="card"><h2>Цели на сегодня</h2>${q.map(qRow).join('')}${chest(q, S.d.got, 'chest', 30)}</section></div>`;
 }
 function bindDash() { const open1 = (id, k, n) => { const b = $(id); if (b) b.onclick = () => { S[k].got = 1; gain(n); beep('win'); confetti(); route(); }; }; open1('#chest', 'd', 30); open1('#chestw', 'w', 150); }
@@ -103,7 +103,7 @@ const ACH = [
   ['g10', 'Jugador', 'Сыграй 10 игр', () => cnt('games') >= 10, 'games'], ['g100', 'Campeón', 'Сыграй 100 игр', () => cnt('games') >= 100, 'games'], ['gall', 'De todo un poco', 'Поставь рекорд в 7 играх', () => Object.keys(S.best).length >= 7, 'games'],
   ['r1', 'Lector', 'Прочитай 3 текста', () => Object.keys(S.read).length >= 3, 'read'], ['r8', 'Biblioteca', 'Прочитай 8 текстов', () => Object.keys(S.read).length >= 8, 'read'], ['w10', 'Escritor', 'Сделай 10 письменных заданий', () => cnt('write') >= 10, 'write'],
   ['k10', 'Buena voz', 'Скажи 10 фраз вслух', () => cnt('talk') >= 10, 'talk'], ['c100', 'Memoria', 'Повтори 100 карточек', () => cnt('cards') >= 100, 'cards'], ['c200', 'Diccionario', 'Выучи 200 слов в карточках', () => Object.values(S.srs).filter(x => x[0] >= 3).length >= 200, 'cards'],
-  ['d5', 'En forma', 'Дойди до 5 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 5), 'drill'], ['d10', 'Máquina', 'Дойди до 10 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 10), 'drill'], ['hat', 'Con estilo', 'Купи быку наряд', () => S.own.length > 0, 'perfect']
+  ['d5', 'En forma', 'Дойди до 5 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 5), 'drill'], ['d10', 'Máquina', 'Дойди до 10 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 10), 'drill'], ['hat', 'Con estilo', 'Купи первую вещь в магазине', () => S.own.length > 0, 'perfect'], ['shop15', 'Coleccionista', 'Собери 15 вещей', () => S.own.length >= 15, 'perfect'], ['shop50', 'Museo', 'Собери 50 вещей', () => S.own.length >= 50, 'perfect'], ['rich', 'Generoso', 'Подари другу вещь', () => cnt('gift') > 0, 'perfect']
 ];
 function award() { for (const [id, t, d, ok, i] of ACH) if (!S.ach[id] && ok()) { S.ach[id] = Date.now(); toast(ART.medal(true, QIC[i]), t, d); } }
 
@@ -112,15 +112,13 @@ function me() {
   const L = levelOf(S.xp), q = weeklyQ(), days = [...Array(84)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 83 + i); return d; }), key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const from = days.findIndex(d => d.getDay() === 1), l = days.slice(from), v = d => S.log[key(d)]?.[0] || 0, last = days.slice(-7), top = Math.max(20, ...last.map(v)), min = Object.values(S.log).reduce((a, x) => a + (x[2] || 0), 0);
   const got = ACH.filter(a => S.ach[a[0]]).length;
-  show(`<h1>Мой прогресс</h1><div class="set" style="margin-top:20px"><section class="card"><div class="lvl"><div class="ring" style="--p:${L.p}%"><b data-ntr>${L.n}</b></div><div><h2 lang="es">${L.name}</h2><p class="soft">До следующего уровня: ${L.left}</p></div></div>
+  show(`<h1>Мой прогресс</h1><div class="set" style="margin-top:20px">${cardHtml(meCard(), `<div class="row next"><a class="btn sun" href="#shop">Магазин</a><span class="purse sm">${COIN}<b data-ntr>${coins()}</b></span></div>`)}<section class="card"><div class="lvl"><div class="ring" style="--p:${L.p}%"><b data-ntr>${L.n}</b></div><div><h2 lang="es">${L.name}</h2><p class="soft">До следующего уровня: ${L.left}</p></div></div>
   <div class="kpi"><span><b data-ntr>${S.xp}</b> <span>очков</span></span><span><span>Уроков пройдено:</span> <b data-ntr>${starred(1)}</b></span><span><span>Минут за 60 дней:</span> <b data-ntr>${Math.round(min / 60)}</b></span><span><span>Слов в памяти:</span> <b data-ntr>${Object.values(S.srs).filter(x => x[0] >= 3).length}</b></span></div></section>
   <section class="card"><h2>Цели на неделю</h2>${q.map(qRow).join('')}${chest(q, S.w.got, 'chestw', 150)}</section>
   <section class="card"><h2>Последние 7 дней</h2><div class="cols" role="img" aria-label="Очки за последние 7 дней">${last.map((d, i) => `<div class="${i === 6 ? 'now' : ''}"><span data-ntr>${v(d) || ''}</span><i style="--h:${v(d) / top * 78}%"></i><span lang="es">${'dlmxjvs'[d.getDay()].toUpperCase()}</span></div>`).join('')}</div></section>
   <section class="card"><h2>Календарь занятий</h2><p class="soft">Чем ярче, тем больше очков.</p><div class="heat" style="margin-top:12px">${l.map(d => { const x = v(d); return `<i class="${x ? x < 60 ? 'h1' : x < 150 ? 'h2' : 'h3' : ''}" title="${key(d)}: ${x}"></i>`; }).join('')}</div></section></div>
-  <section class="sec"><div class="head"><h2>Гардероб быка</h2><p class="lead" style="margin:0"><span>Монеты:</span> <b data-ntr>${coins()}</b></p></div><p class="lead">За каждые 10 очков бык получает монету.</p><div class="grid big3">${Object.entries(ART.HATS).map(([id, [n, p, svg]], i) => { const has = S.own.includes(id), on = S.hat === id; return `<div class="hatb" style="--i:${i}" ${on ? 'aria-pressed="true"' : ''}>${bull('', svg)}<b>${n}</b><button class="btn ${has ? 'alt' : coins() >= p ? 'sun' : 'alt'}" data-hat="${id}" ${!has && coins() < p ? 'disabled' : ''}>${on ? 'Снять' : has ? 'Надеть' : `Купить: ${p}`}</button></div>`; }).join('')}</div></section>
   <section class="sec"><h2>Достижения</h2><p class="lead"><span>Получено:</span> <b data-ntr>${got} / ${ACH.length}</b></p><div class="grid">${ACH.map(([id, t, d, , i], n) => `<div class="badge ${S.ach[id] ? '' : 'off'}" style="--i:${n}">${ART.medal(!!S.ach[id], QIC[i])}<span><b lang="es">${t}</b><small>${d}</small></span></div>`).join('')}</div></section>`);
   bindDash();
-  $$('[data-hat]').forEach(b => b.onclick = () => { const id = b.dataset.hat; if (S.own.includes(id)) S.hat = S.hat === id ? '' : id; else { S.own.push(id); S.spent += ART.HATS[id][1]; S.hat = id; beep('coin'); confetti(); award(); } save(); const y = scrollY; me(); scrollTo(0, y); });
 }
 
 /* ---------- ещё игры ---------- */

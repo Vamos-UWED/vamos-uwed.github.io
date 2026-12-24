@@ -4,7 +4,7 @@
 const cloud = (() => {
   const cfg = window.VAMOS || {}, inClaude = !!window.claude?.use, web = !inClaude && !!cfg.supabaseUrl && !!cfg.supabaseKey;
   const C = { mode: inClaude ? 'claude' : web ? 'supabase' : 'local', cfg, user: null, admin: false, onChange: () => {} };
-  const row = r => ({ id: r.id, nick: r.nick || '', avatar: r.avatar || '', xp: +r.xp || 0, week: +(r.week_xp ?? r.week) || 0, lessons: +r.lessons || 0, place: +r.place || 0, mine: !!r.mine, ctl: r.ctl || {}, email: r.email || '', data: r.data || {}, created: r.created_at || '', seen: r.seen_at || r.at || '' });
+  const row = r => ({ id: r.id, nick: r.nick || '', avatar: r.avatar || '', look: r.look || '', pid: r.pid || '', xp: +r.xp || 0, week: +(r.week_xp ?? r.week) || 0, lessons: +r.lessons || 0, place: +r.place || 0, mine: !!r.mine, ctl: r.ctl || {}, email: r.email || '', data: r.data || {}, created: r.created_at || '', seen: r.seen_at || r.at || '' });
   const monday = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
   C.monday = monday;
 
@@ -20,7 +20,7 @@ const cloud = (() => {
     C.load = async () => { if (!db) return null; const s = await db.doc(`data/users/${me}/progress`).get(); return s.exists ? JSON.parse(JSON.stringify(s.data())) : null; };
     C.save = async S => {
       if (!db) return;
-      const pub = { nick: S.nick || '', avatar: /^a\d+$/.test(S.avatar) ? S.avatar : '', xp: S.xp, week: S.wxp || 0, wk: S.wk || '', lessons: Object.keys(S.stars).length, hide: S.hide === 'on' };
+      const pub = { nick: S.nick || '', avatar: /^a\d+$/.test(S.avatar) ? S.avatar : '', look: lookStr(), xp: S.xp, week: S.wxp || 0, wk: S.wk || '', lessons: Object.keys(S.stars).length, hide: S.hide === 'on' };
       await db.doc(`data/users/${me}/progress`).set(S);
       await db.doc(`board/${me}`).set(pub);
       await db.doc(`stats/${me}`).set({ ...pub, at: new Date().toISOString(), data: S });
@@ -95,9 +95,28 @@ const cloud = (() => {
   };
   let lastProfile = '';
   C.save = async S => {
-    if (!C.user) return; const { nick, avatar, ...data } = S, prof = JSON.stringify([C.user.id, nick, avatar]);
+    if (!C.user) return; const { nick, avatar, ...data } = S, look = C.social ? lookStr() : undefined, prof = JSON.stringify([C.user.id, nick, avatar, look]);
     ok(await sb.from('progress').upsert({ user_id: C.user.id, data }));
-    if (prof !== lastProfile) { ok(await sb.from('profiles').upsert({ user_id: C.user.id, nick: (nick || '').slice(0, 24), avatar: avatar || '' })); lastProfile = prof; }
+    if (prof !== lastProfile) { ok(await sb.from('profiles').upsert({ user_id: C.user.id, nick: (nick || '').slice(0, 24), avatar: avatar || '', ...(C.social ? { look } : {}) })); lastProfile = prof; }
+  };
+  // сообщения: таблицы закрыты, всё идёт через функции базы. social = false, пока новый schema.sql не выполнен
+  C.social = false;
+  C.pulse = async gifts => {
+    if (!C.user) return null; const r = await sb.rpc('pulse', { p_gifts: gifts });
+    if (r.error) { if (r.error.code === 'PGRST202') C.social = false; throw r.error; }
+    C.social = true; return r.data;
+  };
+  const to = k => ROOMS[k] ? { p_room: k, p_peer: null } : { p_room: null, p_peer: k };
+  C.chat = {
+    home: async () => ok(await sb.rpc('chat_home')),
+    list: async (k, after = 0, before = 0) => ok(await sb.rpc('chat_list', { ...to(k), p_after: after, p_before: before })),
+    send: async (k, body, { gift = '', re = null } = {}) => ok(await sb.rpc('chat_send', { ...to(k), p_body: body, p_gift: gift, p_re: re })),
+    read: async (k, last) => ok(await sb.rpc('chat_read', k === 'bell' || ROOMS[k] ? { p_key: k, p_peer: null, p_last: last } : { p_key: null, p_peer: k, p_last: last })),
+    person: async pid => ok(await sb.rpc('person', { p_pid: pid })),
+    remove: async id => ok(await sb.rpc('chat_delete', { p_id: id })),
+    block: async (pid, on) => ok(await sb.rpc('chat_block', { p_pid: pid, p_on: on })),
+    report: async id => ok(await sb.rpc('chat_report', { p_id: id })),
+    reports: async (close = null) => ok(await sb.rpc('chat_reports', { p_close: close }))
   };
   C.board = async weekly => sb ? ok(await sb.rpc('leaderboard', { weekly })).map(row) : null;
   C.site = async () => sb ? ok(await sb.from('site').select('data').eq('id', 1).maybeSingle())?.data || null : null;

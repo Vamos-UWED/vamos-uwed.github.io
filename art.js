@@ -1,5 +1,16 @@
 'use strict';
 // Все рисунки сайта: дорога на главной, бык на мопеде, картинки уроков и сказок. Свет всегда слева сверху.
+const bullParts = `<g class="ear"><ellipse cx="38" cy="66" rx="25" ry="12" fill="#6b3119" transform="rotate(-14 38 66)"/><ellipse cx="38" cy="67" rx="15" ry="6" fill="#e7a98c" transform="rotate(-14 38 67)"/></g>
+<g class="ear r"><ellipse cx="162" cy="66" rx="25" ry="12" fill="#5a2712" transform="rotate(14 162 66)"/><ellipse cx="162" cy="67" rx="15" ry="6" fill="#d99578" transform="rotate(14 162 67)"/></g>
+<path d="M62 50C36 48 20 32 24 6c10 18 28 22 50 24z" fill="#fbf0d3"/><path d="M138 50c26-2 42-18 38-44-10 18-28 22-50 24z" fill="#e8d9b2"/>
+<path d="M50 66c-2-44 102-44 100 0 4 38-8 62-22 82H72C58 128 46 104 50 66z" fill="#8a4424"/><path d="M112 34c26 3 40 14 38 32 4 38-8 62-22 82h-20c28-38 26-80 4-114z" fill="#6f3319"/>
+<path d="M74 36c4-16 18-6 24-18 6 12 24 2 28 18-10 14-20 6-26 14-6-8-18 0-26-14z" fill="#3b1a0e"/>
+<g class="eye"><ellipse cx="78" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="81" cy="83" r="7.5" fill="#1b120d"/><circle cx="84" cy="79" r="2.5" fill="#fff"/></g>
+<g class="eye"><ellipse cx="122" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="119" cy="83" r="7.5" fill="#1b120d"/><circle cx="122" cy="79" r="2.5" fill="#fff"/></g>
+<ellipse cx="100" cy="130" rx="44" ry="29" fill="#f0bd9b"/><path d="M118 104c34 8 34 46-4 54 18-14 20-36 4-54z" fill="#dfa07b"/>
+<ellipse cx="84" cy="121" rx="6" ry="8" fill="#6f3319"/><ellipse cx="116" cy="121" rx="6" ry="8" fill="#6f3319"/>
+<path d="M90 128a10 10 0 1 0 20 0" fill="none" stroke="#f8ab1c" stroke-width="5"/>
+<path class="m1" d="M80 143q20 15 40 0" fill="none" stroke="#5a2712" stroke-width="4" stroke-linecap="round"/><path class="m2" d="M84 151q16-10 32 0" fill="none" stroke="#5a2712" stroke-width="4" stroke-linecap="round"/>`;
 const ART = (() => {
   const R = (x, y, w, h, f, r = 0, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${a}/>`;
   const C = (x, y, r, f, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
@@ -29,21 +40,25 @@ const ART = (() => {
     astronauta: ['Космонавт', 250, C(100, 82, 98, '#bcd4ff33') + `<circle cx="100" cy="82" r="98" fill="none" stroke="#fff" stroke-width="11"/>` + L('M34 40Q50 12 82 4', W, 8) + R(184, 66, 18, 34, RED, 7) + R(-2, 66, 18, 34, RED, 7)],
     torero: ['Монтера', 120, P('M46 36C32 20 28 4 40-4 56 4 68-8 100-8s44 12 60 4c12 8 8 24-6 40q-54-14-108 0z', '#191919') + C(38, 6, 13, '#2c2c2c') + C(162, 6, 13, '#2c2c2c') + L('M62 12q38-10 76 0', '#b98b2b', 4)]
   };
-  const hat = () => HATS[typeof S !== 'undefined' && S.hat]?.[2] || '';
-  const head = () => bullParts + hat();
+  // цвета быка и мопеда: остальные добавляет items.js
+  const BROWN = ['#8a4424', '#6f3319', '#6b3119', '#5a2712', '#3b1a0e', '#f0bd9b', '#dfa07b', '#fbf0d3', '#e8d9b2'], FURS = {}, MOTOS = { '': [RED, '#cf2f18', '#ff9a86'] }, FACE = {}, NECK = {}, PET = {};
+  const fur = (parts, c) => { const f = FURS[c]; if (!f) return parts; const cut = parts.indexOf('<ellipse cx="100" cy="130"'), swap = (t, from) => t.replace(/#[0-9a-f]{6}/g, x => { const i = BROWN.indexOf(x); return i >= from && f[i] || x; }); return swap(parts.slice(0, cut), 0) + parts.slice(cut).replace(BROWN[5], f[5]).replace(BROWN[6], f[6]); };
+  const bullIn = (lk = {}) => (NECK[lk.k] || '') + fur(bullParts, lk.c) + (FACE[lk.g] || '') + (HATS[lk.h]?.[2] || '');
+  const star5 = (x, y, r, f) => P(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; return (i ? 'L' : 'M') + (x + q * Math.cos(a)).toFixed(1) + ' ' + (y + q * Math.sin(a)).toFixed(1); }).join('') + 'z', f);
   const wheel = (x, y) => C(x, y, 34, INK) + C(x, y, 20, '#dfe4ff') + `<g transform="translate(${x} ${y})"><g class="spin" style="animation-duration:.7s">${L('M-17 0H17M0-17V17M-12-12L12 12M12-12L-12 12', '#7f89c9', 3)}</g></g>` + C(x, y, 6, INK);
-  const rider = () => `<svg class="rider" viewBox="0 0 420 400" aria-hidden="true"><ellipse cx="210" cy="386" rx="176" ry="11" fill="#17174033"/><g class="bob">
+  const rider = (lk = myLook(), M = MOTOS[lk.s] || MOTOS['']) => `<svg class="rider" viewBox="0 0 420 400" aria-hidden="true"><ellipse cx="210" cy="386" rx="176" ry="11" fill="#17174033"/><g class="bob">
   ${G(26, 178, 1, R(0, 24, 86, 60, '#b0592a', 9) + R(58, 24, 28, 60, '#8b4019', 9) + L('M26 24v-9q0-7 7-7h20q7 0 7 7v9', INK, 6) + R(12, 24, 9, 60, SUN) + R(65, 24, 9, 60, '#e8a512') + C(43, 54, 14, W) + T(43, 60, 14, BLUE, 'ES'))}
-  ${P('M58 280C64 246 100 236 158 240l24 40h62l28-92h22l14 22c-12 30-6 62 14 82l-30 32H112c-32 0-54-14-54-44z', RED)}${P('M112 324c40-6 100-4 132-44l28-92h9c-14 60-20 104-9 136z', '#cf2f18')}${P('M66 268q14-24 60-24', 'none', 'stroke="#ff9a86" stroke-width="6" stroke-linecap="round"')}
-  ${R(74, 226, 104, 17, INK, 8)}${L('M284 194l16-34', INK, 9)}${C(306, 210, 13, SUN)}${C(303, 207, 6, W)}${wheel(108, 342)}${wheel(326, 342)}${P('M284 312q42-34 84 8l-15 4q-28-20-58-2z', '#cf2f18')}
+  ${P('M58 280C64 246 100 236 158 240l24 40h62l28-92h22l14 22c-12 30-6 62 14 82l-30 32H112c-32 0-54-14-54-44z', M[0])}${P('M112 324c40-6 100-4 132-44l28-92h9c-14 60-20 104-9 136z', M[1])}${P('M66 268q14-24 60-24', 'none', `stroke="${M[2]}" stroke-width="6" stroke-linecap="round"`)}
+  ${R(74, 226, 104, 17, INK, 8)}${L('M284 194l16-34', INK, 9)}${C(306, 210, 13, SUN)}${C(303, 207, 6, W)}${wheel(108, 342)}${wheel(326, 342)}${P('M284 312q42-34 84 8l-15 4q-28-20-58-2z', M[1])}
   ${P('M112 232C108 172 136 140 184 142c36 2 46 34 42 90z', '#2a3aa8')}${P('M190 143c30 6 40 38 36 89h-34c12-34 12-66-2-89z', '#1c287d')}${P('M176 144l14 34 14-31z', W)}${P('M186 154h11l-2 12 7 30-11 12-9-13 6-29z', RED)}
   ${P('M142 226h64c22 0 26 14 22 36l-6 36h-28l2-34h-46z', '#1c287d')}${P('M190 294h36l12 12v8h-48z', INK)}${L('M196 178q44 26 96-10', '#2a3aa8', 24)}${C(296, 163, 14, '#8a4424')}
   <g class="flag">${P('M128 150C92 140 74 164 34 146c12 18 2 26-4 34 40 8 66-12 104-10z', SUN)}${P('M128 158C96 154 70 176 30 180c40 8 66-12 104-10z', '#e8a512')}</g>
-  <g transform="translate(92 6) scale(.98)"><g class="bull">${head()}</g></g></g>
+  ${PET[lk.p] ? G(30, 118, .88, PET[lk.p]) : ''}
+  <g transform="translate(92 6) scale(.98)"><g class="bull">${bullIn(lk)}</g></g></g>
   <g class="puff">${C(38, 356, 9, '#fff9')}${C(18, 348, 13, '#fff7')}${C(-6, 336, 17, '#fff5')}</g></svg>`;
 
   // ---------- движущаяся дорога ----------
-  const strip = (cls, sec, h, inner) => `<div class="strip ${cls}" style="--sec:${sec}s"><svg viewBox="0 0 1800 ${h}" aria-hidden="true">${inner}</svg><svg viewBox="0 0 1800 ${h}" aria-hidden="true">${inner}</svg></div>`;
+  const strip = (cls, sec, h, inner) => `<div class="strip ${cls}" style="--sec:${sec}s"><svg viewBox="0 0 1800 ${h}" aria-hidden="true">${inner}</svg><svg viewBox="0 0 1800 ${h}" aria-hidden="true">${inner}</svg>${innerWidth > 1700 ? `<svg viewBox="0 0 1800 ${h}" aria-hidden="true">${inner}</svg>` : ''}</div>`;
   const hills = P('M0 200V96C120 40 210 60 320 92S560 20 700 70s220 40 340-10 260 10 360 40 260-60 400-4V200z', '#8a63d8') + P('M0 200V130c160-40 300-6 460 6s240-66 420-32 240 46 420 10 300-20 500 16v70z', '#6b4ac4');
   const millHill = P('M0 220V150C200 70 420 90 600 140S1000 60 1240 110s360 60 560 40v70z', '#e2663f') + P('M0 220v-38c220-50 420-30 640 0s420-50 640-26 300 30 520 26v38z', '#c94a2f') + mill(260, 108, .92, 15) + mill(410, 112, .7, 12) + mill(1090, 92, 1, 18) + mill(1230, 112, .72, 13) + [90, 560, 640, 900, 1420, 1500, 1660].map((x, i) => tree(x, 128 + (i % 3) * 8, .5 + (i % 2) * .14)).join('');
   const giralda = (x, y) => R(x, y - 170, 44, 170, '#ffd9a0') + R(x + 30, y - 170, 14, 170, '#e8aa62') + R(x - 5, y - 176, 54, 9, RED) + R(x + 6, y - 208, 32, 34, '#ffd9a0') + R(x + 28, y - 208, 10, 34, '#e8aa62') + P(`M${x + 4} ${y - 208}h36l-18-30z`, BLUE) + C(x + 22, y - 242, 5, SUN) + [0, 1, 2].map(i => P(`M${x + 14} ${y - 28 - i * 48}v-14a8 8 0 0 1 16 0v14z`, '#34408f')).join('');
@@ -116,5 +131,5 @@ const ART = (() => {
   const medal = (on, d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${on ? P('M18 38l-6 24 12-6 8 8 8-8 12 6-6-24z', RED) : ''}${C(32, 28, 25, on ? '#e8a512' : 'var(--line)')}${C(31, 27, 21, on ? SUN : 'var(--fill)')}<g transform="translate(20 16)" fill="none" stroke="${on ? INK : 'var(--soft)'}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
   const clock = (h, m) => `<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="${h}:${String(m).padStart(2, '0')}">${C(100, 100, 96, RED)}${C(100, 100, 82, W)}${Array.from({ length: 12 }, (_, i) => `<text x="${100 + 66 * Math.sin((i + 1) * Math.PI / 6)}" y="${107 - 66 * Math.cos((i + 1) * Math.PI / 6)}" text-anchor="middle" font-size="19" font-weight="700" fill="${INK}">${i + 1}</text>`).join('')}<g stroke="${INK}" stroke-linecap="round"><path d="M100 100V60" stroke-width="10" transform="rotate(${h % 12 * 30 + m / 2} 100 100)"/><path d="M100 100V42" stroke-width="6" transform="rotate(${m * 6} 100 100)"/></g>${C(100, 100, 7, RED)}</svg>`;
   const ghost = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="bob">${P('M22 104V56a38 38 0 0 1 76 0v48l-13-10-12 10-13-10-13 10-12-10z', W)}${P('M76 22a38 38 0 0 1 22 34v48l-13-10c4-26 4-52-9-72z', '#cfd5ff')}${E(47, 56, 6, 9, INK)}${E(73, 56, 6, 9, INK)}${E(60, 74, 7, 5, INK)}</g></svg>`;
-  return { road, rider, cover, book, medal, clock, ghost, HATS, hat, sky, man, SKIN };
+  return { road, rider, cover, book, medal, clock, ghost, HATS, FACE, NECK, PET, FURS, MOTOS, fur, bull: bullIn, star5, sky, man, SKIN, pen: { R, C, E, P, L, T, G, mill, house, giralda } };
 })();

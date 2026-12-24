@@ -22,26 +22,18 @@ const I = {
   star: '<path d="M12 2.5l2.9 6.3 6.8.8-5 4.7 1.3 6.8-6-3.4-6 3.4 1.3-6.8-5-4.7 6.8-.8z"/>'
 };
 const stars = n => `<div class="stars" role="img" aria-label="${n} из 3 звёзд">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${I.star}</svg>`).join('')}</div>`;
-const bullParts = `<g class="ear"><ellipse cx="38" cy="66" rx="25" ry="12" fill="#6b3119" transform="rotate(-14 38 66)"/><ellipse cx="38" cy="67" rx="15" ry="6" fill="#e7a98c" transform="rotate(-14 38 67)"/></g>
-<g class="ear r"><ellipse cx="162" cy="66" rx="25" ry="12" fill="#5a2712" transform="rotate(14 162 66)"/><ellipse cx="162" cy="67" rx="15" ry="6" fill="#d99578" transform="rotate(14 162 67)"/></g>
-<path d="M62 50C36 48 20 32 24 6c10 18 28 22 50 24z" fill="#fbf0d3"/><path d="M138 50c26-2 42-18 38-44-10 18-28 22-50 24z" fill="#e8d9b2"/>
-<path d="M50 66c-2-44 102-44 100 0 4 38-8 62-22 82H72C58 128 46 104 50 66z" fill="#8a4424"/><path d="M112 34c26 3 40 14 38 32 4 38-8 62-22 82h-20c28-38 26-80 4-114z" fill="#6f3319"/>
-<path d="M74 36c4-16 18-6 24-18 6 12 24 2 28 18-10 14-20 6-26 14-6-8-18 0-26-14z" fill="#3b1a0e"/>
-<g class="eye"><ellipse cx="78" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="81" cy="83" r="7.5" fill="#1b120d"/><circle cx="84" cy="79" r="2.5" fill="#fff"/></g>
-<g class="eye"><ellipse cx="122" cy="80" rx="13" ry="16" fill="#fff"/><circle cx="119" cy="83" r="7.5" fill="#1b120d"/><circle cx="122" cy="79" r="2.5" fill="#fff"/></g>
-<ellipse cx="100" cy="130" rx="44" ry="29" fill="#f0bd9b"/><path d="M118 104c34 8 34 46-4 54 18-14 20-36 4-54z" fill="#dfa07b"/>
-<ellipse cx="84" cy="121" rx="6" ry="8" fill="#6f3319"/><ellipse cx="116" cy="121" rx="6" ry="8" fill="#6f3319"/>
-<path d="M90 128a10 10 0 1 0 20 0" fill="none" stroke="#f8ab1c" stroke-width="5"/>
-<path class="m1" d="M80 143q20 15 40 0" fill="none" stroke="#5a2712" stroke-width="4" stroke-linecap="round"/><path class="m2" d="M84 151q16-10 32 0" fill="none" stroke="#5a2712" stroke-width="4" stroke-linecap="round"/>`;
-const bull = (mood = '', hat = ART.hat()) => `<svg class="bull ${mood}" viewBox="0 0 200 165" aria-hidden="true">${bullParts}${hat}</svg>`;
+const bull = (mood = '', lk = myLook()) => `<svg class="bull ${mood} ${lk.k ? 'nk' : ''}" viewBox="0 0 200 165" aria-hidden="true">${ART.bull(lk)}</svg>`;
 /* ---------- фон, конфетти ---------- */
 $('#sky').innerHTML = ['ñ', '¿', '¡', 'á', '¡Olé!', 'é', 'hola', '?', 'í', 'sí', 'ó', 'vale', 'ü', '¿qué?', 'ñ', '!'].map((c, i) =>
   `<i style="left:${(i * 6.3 + 1) % 97}%;--t:${(i * 37) % 90}vh;--s:${44 + (i * 29) % 70}px;--d:${22 + (i * 7) % 20}s;--w:${-(i * 5.3) % 40}s;--x:${(i % 2 ? 1 : -1) * (20 + i * 4)}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 5)}deg">${c}</i>`).join('');
-function confetti() {
-  if (calm) return;
-  for (let i = 0; i < 60; i++) {
-    const d = document.createElement('div'); d.className = 'conf'; d.style.cssText = `left:50%;top:35%;background:${['#ffcf24', '#ff4a2e', '#2743e3', '#2fae6a', '#ff5fa0'][i % 5]}`;
+// салют: обычные бумажки или то, что куплено в магазине
+const bits = x => ({ corazones: '<path d="M8 14C-4 5 3-2 8 4c5-6 12 1 0 10z" fill="#ff3d86"/>', estrellas: '<path d="M8 0l2.400 5.300 5.600.6-4.200 3.800 1.200 5.800L8 12.600l-5 2.900 1.200-5.800L0 5.900l5.600-.6z" fill="#ffcf24"/>', petalos: '<ellipse cx="8" cy="8" rx="4" ry="8" fill="#ff5f4a"/>', monedas: '<circle cx="8" cy="8" r="8" fill="#e8a512"/><circle cx="8" cy="8" r="5.500" fill="#ffe27a"/>', toros: `<svg viewBox="0 0 200 165" width="16" height="16">${bullParts}</svg>` })[x];
+function confetti(kind = S.look.x) {
+  if (calm || S.anim === 'off') return; const pic = bits(kind), boom = kind === 'fuegos', col = ['#ffcf24', '#ff4a2e', '#4c6bff', '#2fae6a', '#ff5fa0'];
+  for (let i = 0; i < (pic ? 36 : boom ? 96 : 60); i++) {
+    const d = document.createElement('div'), b = i % 4; d.className = 'conf' + (pic ? ' pic' : boom ? ' spark' : ''); d.style.cssText = boom ? `left:${[25, 72, 45, 85][b]}%;top:${[28, 22, 40, 48][b]}%;background:${col[b]};opacity:0` : `left:50%;top:35%;${pic ? '' : 'background:' + col[i % 5]}`; if (pic) d.innerHTML = `<svg viewBox="0 0 16 16">${pic}</svg>`;
     document.body.append(d);
+    if (boom) { const a = i * .65, r = 60 + rnd(110); d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px)`, opacity: 1, offset: .5, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * r * 1.1}px,${Math.sin(a) * r + 90}px)`, opacity: 0 }], { duration: 1300, delay: b * 320, easing: 'cubic-bezier(.1,.8,.4,1)' }).onfinish = () => d.remove(); continue; }
     const x = (Math.random() - .5) * innerWidth * .9;
     d.animate([{ transform: 'none' }, { transform: `translate(${x * .7}px,${-120 - rnd(220)}px) rotate(${rnd(500)}deg)`, offset: .3, easing: 'ease-in' }, { transform: `translate(${x}px,${innerHeight * .75}px) rotate(${rnd(1400)}deg)`, opacity: .4 }], { duration: 1500 + rnd(1100), easing: 'cubic-bezier(.1,.7,.4,1)' }).onfinish = () => d.remove();
   }
@@ -49,9 +41,9 @@ function confetti() {
 
 /* ---------- прогресс ---------- */
 const EMPTY = () => ({ xp: 0, stars: {}, miss: [], day: '', streak: 0, at: 0, nick: '', avatar: '', u: {}, log: {}, tests: [], read: {}, words: [], when: {}, talks: 0, texts: 0, wxp: 0, wk: '',
-  d: {}, w: {}, lv: {}, dr: {}, srs: {}, best: {}, ach: {}, own: [], hat: '', spent: 0, mail: 0 });
+  d: {}, w: {}, lv: {}, dr: {}, srs: {}, best: {}, ach: {}, own: [], hat: '', spent: 0, mail: 0, look: {}, bonus: 0, fz: 0, gd: '', gn: 0, gl: 0, bell: 0 });
 // поля, которые добавились позже, могут отсутствовать в старом прогрессе
-const fix = o => { const e = EMPTY(), r = { ...e, ...o }; for (const k in e) if (typeof r[k] !== typeof e[k] || r[k] === null || Array.isArray(e[k]) !== Array.isArray(r[k])) r[k] = e[k]; if (r.plan && !(Array.isArray(r.plan.days) && r.plan.days.flat().every(goOk))) delete r.plan; if (!r.plan) delete r.lvl; return r; };
+const fix = o => { const e = EMPTY(), r = { ...e, ...o }; for (const k in e) if (typeof r[k] !== typeof e[k] || r[k] === null || Array.isArray(e[k]) !== Array.isArray(r[k])) r[k] = e[k]; if (r.plan && !(Array.isArray(r.plan.days) && r.plan.days.flat().every(goOk))) delete r.plan; if (!r.plan) delete r.lvl; if (r.hat === 'gafas') { r.hat = ''; r.look = { ...r.look, g: 'gafas' }; } return r; };
 const slot = () => cloud.mode === 'supabase' && cloud.user ? 'vamos:' + cloud.user.id : 'vamos';
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(slot())); } catch { return null; } };
 // призрак: прогресс живёт только в этой вкладке
@@ -59,7 +51,7 @@ let ghost = sessionStorage.getItem('vamos-ghost') === '1';
 const ghostRead = () => { try { return JSON.parse(sessionStorage.getItem('vamos-tmp')); } catch { return null; } };
 let S = fix((ghost ? ghostRead() : readLocal()) || {}), saveTimer, synced = false;
 const today = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const iso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const iso = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const flush = async () => { clearTimeout(saveTimer); if (synced && !ghost) await cloud.save(JSON.parse(JSON.stringify(S))); };
 function save() {
   S.at = Date.now();
@@ -72,7 +64,7 @@ let lastAct = 0;
 function gain(n) {
   if (site().x2) n *= 2;
   S.xp += n; const w = cloud.monday(); if (S.wk !== w) { S.wk = w; S.wxp = 0; } S.wxp += n;
-  if (S.day !== today()) { S.streak = S.day === today(-1) ? S.streak + 1 : 1; S.day = today(); }
+  if (S.day !== today()) { if (S.day === today(-2) && S.fz > 0) { S.fz--; S.day = today(-1); toast(ART.medal(true, QIC.xp), 'Серия спасена', 'Вчера сработала заморозка.'); } S.streak = S.day === today(-1) ? S.streak + 1 : 1; S.day = today(); }
   const l = S.log[iso()] ||= [0, 0, 0]; l[0] += n; tick();
   did('xp', n); plusOne(n); save();
 }
@@ -87,7 +79,7 @@ function merge(a, b) {
   for (const k of ['u', 'log']) { r[k] = { ...o[k] }; for (const i in n[k]) r[k][i] = (o[k][i]?.[k === 'u' ? 0 : 1] || 0) > n[k][i][k === 'u' ? 0 : 1] ? o[k][i] : n[k][i]; }
   r.words = [...n.words, ...o.words.filter(w => !n.words.some(x => x[0] === w[0]))].slice(0, 300);
   r.srs = { ...o.srs, ...n.srs }; r.own = [...new Set([...n.own, ...o.own])];
-  for (const k of ['xp', 'talks', 'texts', 'spent', 'mail']) r[k] = Math.max(+n[k] || 0, +o[k] || 0);
+  for (const k of ['xp', 'talks', 'texts', 'spent', 'mail', 'bonus', 'gl', 'bell']) r[k] = Math.max(+n[k] || 0, +o[k] || 0);
   r.nick = n.nick || o.nick; r.avatar = n.avatar || o.avatar;
   return r;
 }
@@ -123,7 +115,7 @@ cloud.ready.then(async () => {
   if (cloud.user && cloud.mode === 'supabase') ghost = false;
   if (!ghost) S = fix(readLocal() || {});
   await Promise.all([loadSite(), sync().catch(() => {})]); drawMenu(); gate();
-  if (/^(home|coach|reading|board|settings|admin|me|drill|games)$/.test(view) && !live.run && !document.activeElement?.matches('input,textarea')) route();
+  if (/^(home|coach|reading|board|settings|admin|me|drill|games|shop|chat.*)$/.test(view) && !live.run && !document.activeElement?.matches('input,textarea')) route();
 });
 cloud.onChange = async () => { synced = false; if (cloud.user) { ghost = false; sessionStorage.removeItem('vamos-ghost'); } S = fix((ghost ? ghostRead() : readLocal()) || {}); mine = {}; drawMenu(); await sync().catch(() => {}); look(); gate(); live = { run: null, talk: null }; route(); };
 addEventListener('online', () => sync().catch(() => {}));
@@ -173,8 +165,9 @@ function route() {
   markTab(); lastAct = Date.now();
   if (site().hideTabs.includes(h.split('-')[0]) && !cloud.admin) return home();
   if (h.startsWith('unit-')) { const u = UNITS[+h.slice(5)]; if (u && !u.gone) return unit(u); }
+  if (h.startsWith('chat-')) return mensajes(h.slice(5));
   if (h.startsWith('read-') && STORIES[h.slice(5)]) return story(+h.slice(5));
-  ({ games, speaking, writing, test, reading, coach, board, settings, admin, drill, me }[h] || home)();
+  ({ games, speaking, writing, test, reading, coach, board, settings, admin, drill, me, shop, chat: mensajes }[h] || home)();
 }
 addEventListener('hashchange', () => { live = { run: null, talk: null }; route(); });
 

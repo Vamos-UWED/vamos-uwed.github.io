@@ -26,14 +26,14 @@ async function adminLogin() {
 }
 
 let atab = 'over', people = null;
-const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['site', 'Сайт'], ['log', 'Журнал']];
+const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['chat', 'Сообщения'], ['site', 'Сайт'], ['log', 'Журнал']];
 const FAIL = '<p class="card">Сейчас не загрузилось. Обнови страницу.</p>';
 function admin() {
   if (!cloud.admin || cloud.mode === 'claude' && !adminOpen) return adminLogin();
   show(`<div class="head"><h1>Админ</h1><button class="link" id="aout">Выйти из админки</button></div><div class="atabs" role="tablist">${ATABS.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === atab}">${t}</button>`).join('')}</div><div id="ad"><p class="wait">Загружаю</p></div>`);
   $('#aout').onclick = () => { adminOpen = false; people = null; if (cloud.mode === 'supabase') cloud.signOut(); location.hash = 'home'; };
   $$('[data-t]').forEach(b => b.onclick = () => { atab = b.dataset.t; admin(); });
-  ({ over: aOver, users: aUsers, units: aUnits, texts: aTexts, note: aNote, site: aSite, log: aLog })[atab]($('#ad'));
+  ({ over: aOver, users: aUsers, units: aUnits, texts: aTexts, note: aNote, chat: aChat, site: aSite, log: aLog })[atab]($('#ad'));
 }
 // меняем только нужные поля: остальное берём из свежей копии
 async function saveSite(patch, note) { const cur = await cloud.site() || {}; siteData = { ...SITE0, ...cur, ...patch }; await cloud.saveSite(siteData, note); plugContent(); drawNote(); }
@@ -50,8 +50,8 @@ function aOver(box) {
     box.innerHTML = `<div class="tilesum">${[['Учеников', list.length], ['Были за сутки', act(1)], ['Были за неделю', act(7)], ['Заданий сделано', list.reduce((a, r) => a + sums(r.data).n, 0)]].map(([t, n]) => `<div class="card"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
     <div class="set" style="margin-top:14px"><section class="card"><h3>Задания за 14 дней</h3><div class="cols">${per.map(([k, n, p], i) => `<div class="${i === 13 ? 'now' : ''}" title="${k}: ${n} заданий, ${p} чел."><span>${n || ''}</span><i style="--h:${n / top * 78}%"></i><span>${+k.slice(8)}</span></div>`).join('')}</div></section>
     <section class="card"><h3>Самые трудные темы</h3>${worst.length ? `<div class="rows">${worst.map(([u, [n, ok]]) => `<div><span lang="es">${UNITS[u].title}</span><i style="--p:${ok / n * 100}%"></i><b>${Math.round(ok / n * 100)}%</b></div>`).join('')}</div>` : '<p class="soft">Пока мало ответов.</p>'}</section>
-    <section class="card"><h3>Лучшие за неделю</h3>${[...list].sort((a, b) => b.week - a.week).filter(r => r.week).slice(0, 5).map(r => `<div class="item">${avatarHtml(r.avatar, r.nick)}<span>${esc(r.nick || 'Без имени')}</span><b>${r.week}</b></div>`).join('') || '<p class="soft">Пока никого.</p>'}</section>
-    <section class="card"><h3>Давно не заходили</h3>${[...list].filter(r => Date.now() - new Date(r.seen) > 7 * day).slice(0, 5).map(r => `<div class="item">${avatarHtml(r.avatar, r.nick)}<span>${esc(r.nick || 'Без имени')}<br><small class="soft">${ago(r.seen)}</small></span></div>`).join('') || '<p class="soft">Все были на этой неделе.</p>'}</section></div>`;
+    <section class="card"><h3>Лучшие за неделю</h3>${[...list].sort((a, b) => b.week - a.week).filter(r => r.week).slice(0, 5).map(r => `<div class="item">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span>${esc(r.nick || 'Без имени')}</span><b>${r.week}</b></div>`).join('') || '<p class="soft">Пока никого.</p>'}</section>
+    <section class="card"><h3>Давно не заходили</h3>${[...list].filter(r => Date.now() - new Date(r.seen) > 7 * day).slice(0, 5).map(r => `<div class="item">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span>${esc(r.nick || 'Без имени')}<br><small class="soft">${ago(r.seen)}</small></span></div>`).join('') || '<p class="soft">Все были на этой неделе.</p>'}</section></div>`;
   }).catch(e => { console.error(e); if (box.isConnected) box.innerHTML = FAIL; });
 }
 
@@ -63,7 +63,7 @@ function aUsers(box) {
     const tags = r => (r.ctl.block ? '<span class="tag r">закрыт</span> ' : '') + (r.ctl.hide || r.data.hide === 'on' ? '<span class="tag">не в рейтинге</span> ' : '') + (r.ctl.admin ? '<span class="tag">админ</span>' : '');
     const draw = () => {
       const q = $('#find').value.trim().toLowerCase(), l = list.filter(r => (r.nick + ' ' + r.email).toLowerCase().includes(q)).sort((a, b) => sortBy === 'nick' ? a.nick.localeCompare(b.nick) : sortBy === 'seen' ? b.seen.localeCompare(a.seen) : (parseFloat(b[sortBy]) || 0) - (parseFloat(a[sortBy]) || 0));
-      $('tbody', box).innerHTML = l.map(r => `<tr><td><button class="who" data-id="${esc(r.id)}">${avatarHtml(r.avatar, r.nick)}<span><b data-ntr>${esc(r.nick || 'Без имени')}</b><small data-ntr>${esc(r.email)}</small>${tags(r)}</span></button></td><td>${r.xp}</td><td>${r.week}</td><td>${r.lessons}</td><td>${r.n}</td><td>${r.acc}</td><td>${r.min}</td><td>${ago(r.seen)}</td></tr>`).join('') || '<tr><td colspan="8">Никого не нашлось</td></tr>';
+      $('tbody', box).innerHTML = l.map(r => `<tr><td><button class="who" data-id="${esc(r.id)}">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span><b data-ntr>${esc(r.nick || 'Без имени')}</b><small data-ntr>${esc(r.email)}</small>${tags(r)}</span></button></td><td>${r.xp}</td><td>${r.week}</td><td>${r.lessons}</td><td>${r.n}</td><td>${r.acc}</td><td>${r.min}</td><td>${ago(r.seen)}</td></tr>`).join('') || '<tr><td colspan="8">Никого не нашлось</td></tr>';
       $$('.who', box).forEach(b => b.onclick = () => aOne(list.find(r => r.id === b.dataset.id), true));
     };
     $('#find').oninput = draw; $$('[data-s]', box).forEach(b => b.onclick = () => { sortBy = b.dataset.s; draw(); }); draw();
@@ -74,20 +74,20 @@ function aUsers(box) {
 }
 function aOne(r, jump) {
   openId = r.id; const d = r.data, st = d.stars || {}, c = r.ctl, web = cloud.mode === 'supabase', self = r.id === cloud.user?.id, name = r.nick || r.email || 'Без имени', us = Object.entries(d.u || {}).filter(([k]) => UNITS[k]).sort((a, b) => a[0] - b[0]), log = Object.entries(d.log || {}).sort().reverse().slice(0, 14);
-  $('#one').innerHTML = `<section class="card" style="margin-top:14px"><div class="row">${avatarHtml(r.avatar, r.nick)}<h3><span data-ntr>${esc(name)}</span></h3></div>
+  $('#one').innerHTML = `<section class="card" style="margin-top:14px"><div class="row">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<h3><span data-ntr>${esc(name)}</span></h3></div>
   <p style="margin-top:10px">Прочитал текстов: ${Object.keys(d.read || {}).length}. Устных ответов: ${+d.talks || 0}. Письменных работ: ${+d.texts || 0}. Слов в словаре: ${(d.words || []).length}.${(d.tests || []).length ? ` Последние тесты: ${d.tests.slice(-5).map(x => `${+x[1]}/${+x[2]}`).join(', ')}.` : ''}</p>
   <div class="two-col"><div class="f"><h4>Управление</h4>
     <label for="msg1">Сообщение ученику</label><div class="row"><input type="text" id="msg1" maxlength="300" style="flex:1;min-width:180px" placeholder="Увидит при следующем входе"><button class="btn alt" data-do="mail">Отправить</button></div>
     <label for="adj1">Добавить или снять очки</label><div class="row"><input type="number" id="adj1" step="10" min="-100000" max="100000" placeholder="например 50 или -50" style="flex:1;min-width:140px;width:auto"><button class="btn alt" data-do="adj">Применить</button></div>
-    <div class="row next"><button class="btn alt" data-do="hide">${c.hide ? 'Вернуть в рейтинг' : 'Убрать из рейтинга'}</button><button class="btn alt" data-do="name">Сбросить имя и фото</button>${self ? '' : `<button class="btn alt" data-do="kick">Выкинуть с сайта</button><button class="btn ${c.block ? 'alt' : 'red'}" data-do="block">${c.block ? 'Открыть доступ' : 'Закрыть доступ'}</button>`}
+    <div class="row next"><button class="btn alt" data-do="hide">${c.hide ? 'Вернуть в рейтинг' : 'Убрать из рейтинга'}</button><button class="btn alt" data-do="name">Сбросить имя и фото</button>${web && cloud.social && !self ? `<button class="btn alt" data-do="mute">${c.mute ? 'Разрешить писать' : 'Запретить писать на день'}</button>` : ''}${self ? '' : `<button class="btn alt" data-do="kick">Выкинуть с сайта</button><button class="btn ${c.block ? 'alt' : 'red'}" data-do="block">${c.block ? 'Открыть доступ' : 'Закрыть доступ'}</button>`}
     <button class="btn alt" data-do="reset" data-sure="1">Обнулить прогресс</button>${web && !self ? `<button class="btn alt" data-do="admin" data-sure="1">${c.admin ? 'Убрать из админов' : 'Сделать админом'}</button><button class="btn alt" data-do="delete" data-sure="1">Удалить аккаунт</button>` : ''}</div>
     ${web ? '' : '<p class="soft" style="margin-top:12px">Здесь «закрыть доступ» прячет страницу и убирает из рейтинга. Чтобы человек совсем не мог открыть ссылку, убери его в кнопке Share у страницы.</p>'}</div>
   <div><h4>Темы</h4>${us.length ? `<table>${us.map(([k, x]) => `<tr><td lang="es">${UNITS[k].title}</td><td>${stars(+st[k] || 0)}</td><td>${+x[1]}/${+x[0]}</td></tr>`).join('')}</table>` : '<p class="soft">Заданий ещё нет</p>'}
   <h4 style="margin-top:18px">По дням</h4>${log.length ? `<table>${log.map(([k, x]) => `<tr><td>${esc(k)}</td><td>${+x[0]} очков</td><td>${Math.round((+x[2] || 0) / 60)} мин</td></tr>`).join('')}</table>` : '<p class="soft">Пока пусто</p>'}</div></div></section>`;
   $$('[data-do]').forEach(b => b.onclick = async () => {
     const k = b.dataset.do; if (b.dataset.sure === '1') { b.dataset.sure = 2; b.classList.add('red'); b.textContent = 'Точно? Нажми ещё раз'; return; }
-    const val = k === 'mail' ? $('#msg1').value.trim() : k === 'adj' ? Math.round(+$('#adj1').value) : k === 'hide' || k === 'block' || k === 'admin' ? !c[k] : 1; if ((k === 'mail' || k === 'adj') && !val) return;
-    const T = { mail: 'Сообщение', adj: `Очки ${val > 0 ? '+' : ''}${val}`, hide: val ? 'Убрал из рейтинга' : 'Вернул в рейтинг', name: 'Сбросил имя и фото', kick: 'Выкинул с сайта', block: val ? 'Закрыл доступ' : 'Открыл доступ', reset: 'Обнулил прогресс', admin: val ? 'Сделал админом' : 'Убрал из админов', delete: 'Удалил аккаунт' }[k];
+    const val = k === 'mail' ? $('#msg1').value.trim() : k === 'adj' ? Math.round(+$('#adj1').value) : k === 'hide' || k === 'block' || k === 'admin' || k === 'mute' ? !c[k] : 1; if ((k === 'mail' || k === 'adj') && !val) return;
+    const T = { mail: 'Сообщение', adj: `Очки ${val > 0 ? '+' : ''}${val}`, hide: val ? 'Убрал из рейтинга' : 'Вернул в рейтинг', name: 'Сбросил имя и фото', mute: val ? 'Запретил писать на день' : 'Разрешил писать', kick: 'Выкинул с сайта', block: val ? 'Закрыл доступ' : 'Открыл доступ', reset: 'Обнулил прогресс', admin: val ? 'Сделал админом' : 'Убрал из админов', delete: 'Удалил аккаунт' }[k];
     b.disabled = true; try { await cloud.act(k, r.id, val, `${T}: ${name}`); doneT(`${T}: ${name}`); if (k === 'delete') openId = ''; const y = scrollY; admin(); scrollTo(0, y); } catch (e) { console.error(e); b.disabled = false; oops(); }
   });
   if (jump) $('#one').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
@@ -162,6 +162,14 @@ function aSite(box) {
   const s = site(), web = cloud.mode === 'supabase'; box.innerHTML = `<section class="card">${sw('reg', '', s.reg, 'Регистрация открыта', 'Кнопка «Регистрация» на первом экране')}${sw('ghost', '', s.ghost, 'Режим призрака', 'Можно зайти без регистрации')}${sw('x2', '', s.x2, 'Двойные очки', 'Все получают в два раза больше очков')}${sw('ai', '', s.ai, 'AI для учеников', 'Проверка речи, писем и чат')}</section>
   <section class="card f" style="margin-top:14px"><h3>Главная страница</h3><form>${field('mt', 'Заголовок', s.title, 'Испанский с нуля до A1')}${field('ml', 'Подпись', s.lead, 'Садись, поехали!')}${web ? `<label for="al1">Вопросов к AI на человека в день</label><input type="number" id="al1" min="1" max="1000" value="${+s.aiLimit || 40}">` : ''}<div class="row next"><button class="btn red">Сохранить</button></div></form></section>`;
   bindSw(box); $('form', box).onsubmit = async e => { e.preventDefault(); try { await saveSite({ title: $('#mt').value.trim(), lead: $('#ml').value.trim(), ...(web ? { aiLimit: Math.max(1, Math.min(1000, +$('#al1').value || 40)) } : {}) }, 'Изменил главную страницу'); doneT('Сохранено'); } catch (x) { console.error(x); oops(); } };
+}
+// жалобы: админ видит только те личные сообщения, на которые пожаловались
+function aChat(box) {
+  const top = `<section class="card">${sw('chat', '', site().chat, 'Сообщения включены', 'Комнаты и личные сообщения для учеников')}</section>`;
+  if (cloud.mode !== 'supabase' || !cloud.social) { box.innerHTML = `<section class="card"><p>${cloud.mode === 'supabase' ? 'Чтобы сообщения заработали, выполни новый schema.sql: Supabase, раздел SQL Editor.' : 'Сообщения работают только на сайте в интернете.'}</p></section>`; return; }
+  const draw = l => { if (!box.isConnected) return; box.innerHTML = `${top}<section class="card" style="margin-top:14px"><h3>Жалобы</h3>${l.map(x => `<div class="item rep">${avatarHtml(x.avatar, x.nick, lookOf(x.look))}<span><b data-ntr>${esc(x.nick || 'Без имени')}</b> <small class="soft">${x.private ? 'личное' : 'в комнате'}, ${ago(x.at)}, жалоб: ${x.n}${x.live ? '' : ', уже удалено'}</small><br><span data-ntr>${esc(x.body)}</span></span><span class="row">${x.live ? `<button class="btn red" data-r="del" data-id="${x.id}">Удалить сообщение</button>` : ''}${x.mute ? '' : `<button class="btn alt" data-r="mute" data-id="${x.id}">Запретить писать на день</button>`}<button class="btn alt" data-r="ok" data-id="${x.id}">Закрыть жалобу</button></span></div>`).join('') || '<p class="soft">Жалоб нет.</p>'}</section>`; bindSw(box);
+    $$('[data-r]', box).forEach(b => b.onclick = async () => { const x = l.find(y => y.id === +b.dataset.id); b.disabled = true; try { if (b.dataset.r === 'del') await cloud.chat.remove(x.id); if (b.dataset.r === 'mute') await cloud.act('mute', x.uid, true, `Запретил писать на день: ${x.nick}`); draw(await cloud.chat.reports(b.dataset.r === 'mute' ? null : x.id)); pollBell(); } catch (e) { console.error(e); b.disabled = false; oops(); } }); };
+  cloud.chat.reports().then(draw).catch(e => { console.error(e); if (box.isConnected) box.innerHTML = FAIL; });
 }
 function aLog(box) {
   cloud.log().then(l => { if (box.isConnected) box.innerHTML = `<section class="card"><h3>Что делали админы</h3>${l.map(x => `<div class="item"><span data-ntr>${esc(x.text)}</span><small class="soft">${ago(x.at)}</small></div>`).join('') || '<p class="soft">Пока пусто</p>'}</section>`; }).catch(e => { console.error(e); if (box.isConnected) box.innerHTML = FAIL; });

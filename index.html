@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>¡Vamos, UWED! Испанский A1</title>
 <link rel="icon" href="favicon.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,10 +14,10 @@
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
-<aside id="side"><a class="brand" href="#home"><img src="logo.svg" alt="" width="52" height="52"><span>¡Vamos,<b>UWED!</b></span></a><nav id="links" aria-label="Меню"></nav><div id="me"></div></aside>
-<header class="top"><a class="brand" href="#home"><img src="logo.svg" alt="" width="52" height="52"><span>¡Vamos,<b>UWED!</b></span></a><a href="#settings" id="topme" aria-label="Мой профиль"></a></header>
+<aside id="side"><a class="brand" href="#home"><img src="logo.svg" alt="" width="52" height="52"><span>¡Vamos,<b>UWED!</b></span></a><button class="bell" aria-label="Уведомления" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><i class="cnt" data-ntr hidden></i></button><nav id="links" aria-label="Меню"></nav><div id="me"></div></aside>
+<header class="top"><a class="brand" href="#home"><img src="logo.svg" alt="" width="52" height="52"><span>¡Vamos,<b>UWED!</b></span></a><button class="bell" aria-label="Уведомления" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><i class="cnt" data-ntr hidden></i></button><a href="#me" id="topme" aria-label="Мой профиль"></a></header>
 <div id="shade"></div><nav id="dock" aria-label="Быстрое меню"></nav>
-<div id="note"></div><main id="app"><h1>¡Vamos, UWED!</h1><p class="lead">Загружаю уроки…</p></main>
+<section id="bellp" role="dialog" aria-label="Уведомления" hidden></section><div id="note"></div><main id="app"><h1>¡Vamos, UWED!</h1><p class="lead">Загружаю уроки…</p></main>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
 <script src="data.js"></script>
@@ -27,11 +28,15 @@
 <script src="i18n.js"></script>
 <script src="art.js"></script>
 <script src="more.js"></script>
+<script src="items.js"></script>
 <script src="fun.js"></script>
+<script src="shop.js"></script>
 <script src="drill.js"></script>
 <script src="voice.js"></script>
 <script src="gate.js"></script>
+<script src="chat.js"></script>
 <script src="admin.js"></script>
 <script src="app.js"></script>
+<script src="fx.js"></script>
 </body>
 </html>
