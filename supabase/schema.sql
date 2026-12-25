@@ -67,10 +67,12 @@ begin
   if tg_op = 'INSERT' then
     new.xp := least(want, 3000);           -- очки, набранные до входа
     new.week_xp := new.xp;
+    new.last_week := null; new.last_xp := 0;
   else
     -- не больше 60 очков сразу плюс 30 за каждую прошедшую секунду
     gained := least(greatest(want - old.xp, 0), 60 + 30 * least(extract(epoch from now() - old.updated_at), 100000)::int);
     new.xp := old.xp + gained;
+    if old.week = cur then new.last_week := old.last_week; new.last_xp := old.last_xp; else new.last_week := old.week; new.last_xp := old.week_xp; end if;
     new.week_xp := case when old.week = cur then old.week_xp else 0 end + gained;
   end if;
   new.week := cur;
@@ -117,6 +119,13 @@ alter table public.profiles add column if not exists pid uuid not null default g
 alter table public.profiles add column if not exists seen_at timestamptz;
 create unique index if not exists profiles_pid on public.profiles (pid);
 alter table public.controls add column if not exists mute_till timestamptz;
+-- монеты, которые дал или забрал админ, и приз победителю недели: вид короны и бонусы через запятую, срок
+alter table public.controls add column if not exists coins int not null default 0;
+alter table public.controls add column if not exists prize text not null default '' check (prize ~ '^[a-z,]{0,60}$');
+alter table public.controls add column if not exists prize_till timestamptz;
+-- итог прошлой недели, чтобы было видно победителя
+alter table public.progress add column if not exists last_week date;
+alter table public.progress add column if not exists last_xp int not null default 0;
 
 create table if not exists public.messages (
   id bigint generated always as identity primary key,
@@ -150,9 +159,15 @@ revoke all on public.messages, public.reads, public.blocks, public.reports, publ
 grant select, insert (user_id, nick, avatar, look), update (user_id, nick, avatar, look) on public.profiles to authenticated;
 
 -- кто написал: имя, аватарка, внешность. Без почты и номера аккаунта
+-- внешность вместе с короной победителя. Корону ставит только сервер, пока действует приз: из браузера её не приписать
+create or replace function public.look_now(uid uuid, l text) returns text
+language sql stable security definer set search_path = '' as $$
+  select regexp_replace(coalesce(l, ''), '(^|,)w:[^,]*', '', 'g')
+    || coalesce((select ',w:' || split_part(c.prize, ',', 1) from public.controls c where c.user_id = uid and c.prize <> '' and c.prize_till > now()), '')
+$$;
 create or replace function public.face(uid uuid, photo boolean) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('pid', p.pid, 'nick', p.nick, 'avatar', case when photo or p.avatar not like 'data:%' then p.avatar else '' end, 'look', p.look,
+  select jsonb_build_object('pid', p.pid, 'nick', p.nick, 'avatar', case when photo or p.avatar not like 'data:%' then p.avatar else '' end, 'look', public.look_now(uid, p.look),
     'adm', exists (select 1 from public.admins a where a.user_id = uid), 'on', coalesce(p.seen_at > now() - interval '3 minutes', false))
   from public.profiles p where p.user_id = uid
 $$;
@@ -277,6 +292,7 @@ begin
     'rooms', (select jsonb_object_agg(k.k, (select count(*) from (select 1 from public.messages m where m.room = k.k and m.from_id <> me and m.id > k.last and not exists (select 1 from public.blocks b where b.user_id = me and b.other_id = m.from_id) limit 99) z))
       from (select v.k, coalesce(d.last, 9223372036854775807) as last from (values ('plaza'), ('espanol'), ('ayuda')) v(k) left join public.reads d on d.user_id = me and d.key = v.k) k),
     'gifts', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'gift', g.gift, 'nick', p.nick) order by g.id) from (select * from public.messages where to_id = me and gift <> '' and id > p_gifts order by id limit 20) g join public.profiles p on p.user_id = g.from_id), '[]'::jsonb),
+    'tick', coalesce((select c.coins || '/' || c.prize || '/' || coalesce(extract(epoch from c.prize_till)::bigint, 0) from public.controls c where c.user_id = me), '') || '/' || coalesce((select max(i.id) from public.inbox i where i.user_id = me), 0),
     'reports', case when public.is_admin() then (select count(*) from public.reports) else 0 end) into r;
   return r;
 end $$;
@@ -349,15 +365,29 @@ language sql stable security definer set search_path = '' as $$
     where not coalesce(c.blocked, false) and not coalesce(c.hidden, false) and coalesce(g.data->>'hide', '') <> 'on'
       and (not weekly or g.week = date_trunc('week', now())::date)
   ), r as (select t.*, (row_number() over (order by t.xp desc, t.updated_at))::int as place from t where t.xp > 0)
-  select r.nick, r.avatar, r.look, r.pid, r.xp, r.lessons, r.place, coalesce(r.user_id = auth.uid(), false)
+  select r.nick, r.avatar, public.look_now(r.user_id, r.look), r.pid, r.xp, r.lessons, r.place, coalesce(r.user_id = auth.uid(), false)
   from r where r.place <= 100 or r.user_id = auth.uid() order by r.place
+$$;
+
+-- Первая тройка прошлой недели
+create or replace function public.champions()
+returns table (nick text, avatar text, look text, pid uuid, xp int, lessons int, place int, mine boolean)
+language sql stable security definer set search_path = '' as $$
+  with w as (select date_trunc('week', now())::date - 7 as d), t as (
+    select g.user_id, g.lessons, g.updated_at, case when g.week = w.d then g.week_xp when g.last_week = w.d then g.last_xp else 0 end as xp
+    from public.progress g cross join w left join public.controls c using (user_id)
+    where not coalesce(c.blocked, false) and not coalesce(c.hidden, false) and coalesce(g.data->>'hide', '') <> 'on'
+  )
+  select coalesce(p.nick, ''), coalesce(p.avatar, ''), public.look_now(t.user_id, p.look), p.pid, t.xp, t.lessons, (row_number() over (order by t.xp desc, t.updated_at))::int, coalesce(t.user_id = auth.uid(), false)
+  from t left join public.profiles p using (user_id) where t.xp > 0 order by t.xp desc, t.updated_at limit 3
 $$;
 
 -- Что ученику надо знать о себе: закрыт ли доступ, поправка очков, сообщения
 create or replace function public.my_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'block', coalesce(c.blocked, false), 'adj', coalesce(c.adj, 0),
+    'block', coalesce(c.blocked, false), 'adj', coalesce(c.adj, 0), 'coins', coalesce(c.coins, 0),
+    'prize', case when c.prize <> '' and c.prize_till > now() then jsonb_build_object('p', c.prize, 'till', floor(extract(epoch from c.prize_till) * 1000)) end,
     'reset', coalesce(floor(extract(epoch from c.reset_at) * 1000), 0), 'kick', coalesce(floor(extract(epoch from c.kick_at) * 1000), 0),
     'mail', coalesce((select jsonb_agg(jsonb_build_object('at', floor(extract(epoch from i.at) * 1000), 'text', i.body) order by i.at)
                       from (select * from public.inbox where user_id = auth.uid() order by at desc limit 20) i), '[]'::jsonb))
@@ -374,7 +404,9 @@ begin
     select u.id, u.email::text, coalesce(p.nick, ''), coalesce(p.avatar, ''), greatest(coalesce(g.xp, 0) + coalesce(c.adj, 0), 0),
            case when g.week = date_trunc('week', now())::date then g.week_xp else 0 end,
            coalesce(g.lessons, 0), coalesce(g.data, '{}'::jsonb), u.created_at, coalesce(g.updated_at, u.last_sign_in_at),
-           jsonb_build_object('block', coalesce(c.blocked, false), 'hide', coalesce(c.hidden, false), 'adj', coalesce(c.adj, 0), 'admin', a.user_id is not null, 'mute', coalesce(c.mute_till > now(), false))
+           jsonb_build_object('block', coalesce(c.blocked, false), 'hide', coalesce(c.hidden, false), 'adj', coalesce(c.adj, 0), 'admin', a.user_id is not null, 'mute', coalesce(c.mute_till > now(), false), 'coins', coalesce(c.coins, 0),
+             'prize', case when c.prize_till > now() then c.prize else '' end, 'till', floor(extract(epoch from c.prize_till) * 1000),
+             'last', case when g.week = date_trunc('week', now())::date - 7 then g.week_xp when g.last_week = date_trunc('week', now())::date - 7 then g.last_xp else 0 end)
     from auth.users u left join public.profiles p on p.user_id = u.id left join public.progress g on g.user_id = u.id
       left join public.controls c on c.user_id = u.id left join public.admins a on a.user_id = u.id
     order by 10 desc nulls last limit 1000;
@@ -395,8 +427,11 @@ begin
     when 'hide'  then update public.controls set hidden = val::boolean where user_id = target;
     when 'mute'  then update public.controls set mute_till = case when val = 'true' then now() + interval '1 day' end where user_id = target;
     when 'adj'   then update public.controls set adj = adj + greatest(least(val::int, 100000), -100000) where user_id = target;
+    when 'coins' then update public.controls set coins = greatest(least(coins::bigint + val::bigint, 100000000), -100000000)::int where user_id = target;
+    -- приз действует ровно неделю, пустая строка забирает его
+    when 'prize' then update public.controls set prize = val, prize_till = case when val <> '' then now() + interval '7 days' end where user_id = target;
     when 'reset' then
-      update public.controls set reset_at = now(), adj = 0 where user_id = target;
+      update public.controls set reset_at = now(), adj = 0, coins = 0 where user_id = target;
       delete from public.progress where user_id = target;
     when 'name'  then update public.profiles set nick = '', avatar = '' where user_id = target;
     when 'mail'  then insert into public.inbox (user_id, body) values (target, left(val, 300));
@@ -452,6 +487,8 @@ end $$;
 revoke execute on function public.is_admin(), public.leaderboard(boolean), public.my_state(), public.admin_users(), public.admin_act(text, uuid, text, text), public.admin_save_site(jsonb, text), public.admin_log_list(), public.delete_me(), public.ai_take(uuid, int), public.progress_guard() from public, anon, authenticated;
 grant execute on function public.is_admin(), public.leaderboard(boolean), public.my_state(), public.admin_users(), public.admin_act(text, uuid, text, text), public.admin_save_site(jsonb, text), public.admin_log_list(), public.delete_me() to authenticated;
 grant execute on function public.leaderboard(boolean) to anon;
+revoke execute on function public.champions(), public.look_now(uuid, text) from public, anon, authenticated;
+grant execute on function public.champions() to anon, authenticated;
 revoke execute on function public.face(uuid, boolean), public.pid_user(uuid), public.chat_send(text, uuid, text, text, bigint), public.chat_list(text, uuid, bigint, bigint), public.chat_read(text, uuid, bigint), public.chat_home(), public.pulse(bigint), public.person(uuid), public.chat_delete(bigint), public.chat_block(uuid, boolean), public.chat_report(bigint), public.chat_reports(bigint) from public, anon, authenticated;
 grant execute on function public.chat_send(text, uuid, text, text, bigint), public.chat_list(text, uuid, bigint, bigint), public.chat_read(text, uuid, bigint), public.chat_home(), public.pulse(bigint), public.person(uuid), public.chat_delete(bigint), public.chat_block(uuid, boolean), public.chat_report(bigint), public.chat_reports(bigint) to authenticated;
 grant execute on function public.ai_take(uuid, int) to service_role;

@@ -5,10 +5,10 @@ const cloud = (() => {
   const cfg = window.VAMOS || {}, inClaude = !!window.claude?.use, web = !inClaude && !!cfg.supabaseUrl && !!cfg.supabaseKey;
   const C = { mode: inClaude ? 'claude' : web ? 'supabase' : 'local', cfg, user: null, admin: false, onChange: () => {} };
   const row = r => ({ id: r.id, nick: r.nick || '', avatar: r.avatar || '', look: r.look || '', pid: r.pid || '', xp: +r.xp || 0, week: +(r.week_xp ?? r.week) || 0, lessons: +r.lessons || 0, place: +r.place || 0, mine: !!r.mine, ctl: r.ctl || {}, email: r.email || '', data: r.data || {}, created: r.created_at || '', seen: r.seen_at || r.at || '' });
-  const monday = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+  const monday = (n = 0) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + n); return d.toISOString().slice(0, 10); };
   C.monday = monday;
 
-  if (C.mode === 'local') return Object.assign(C, { ready: Promise.resolve(), load: async () => null, save: async () => {}, board: async () => null, users: async () => [], site: async () => null, mine: async () => null });
+  if (C.mode === 'local') return Object.assign(C, { ready: Promise.resolve(), load: async () => null, save: async () => {}, board: async () => null, champions: async () => [], users: async () => [], site: async () => null, mine: async () => null });
 
   if (C.mode === 'claude') {
     let db, me;
@@ -20,7 +20,7 @@ const cloud = (() => {
     C.load = async () => { if (!db) return null; const s = await db.doc(`data/users/${me}/progress`).get(); return s.exists ? JSON.parse(JSON.stringify(s.data())) : null; };
     C.save = async S => {
       if (!db) return;
-      const pub = { nick: S.nick || '', avatar: /^a\d+$/.test(S.avatar) ? S.avatar : '', look: lookStr(), xp: S.xp, week: S.wxp || 0, wk: S.wk || '', lessons: Object.keys(S.stars).length, hide: S.hide === 'on' };
+      const pub = { nick: S.nick || '', avatar: /^a\d+$/.test(S.avatar) ? S.avatar : '', look: lookStr(), xp: S.xp, week: S.wxp || 0, wk: S.wk || '', lxp: S.lxp || 0, lwk: S.lwk || '', lessons: Object.keys(S.stars).length, hide: S.hide === 'on' };
       await db.doc(`data/users/${me}/progress`).set(S);
       await db.doc(`board/${me}`).set(pub);
       await db.doc(`stats/${me}`).set({ ...pub, at: new Date().toISOString(), data: S });
@@ -42,19 +42,25 @@ const cloud = (() => {
     // управление учеником: личный документ ctl/<id> он может только читать
     C.act = async (kind, id, value, note) => {
       const ref = db.doc(`ctl/${id}`), c = plainOf(await ref.get()) || {}, now = Date.now();
-      if (kind === 'adj') c.adj = (+c.adj || 0) + value; else if (kind === 'mail') c.mail = [...(c.mail || []), { at: now, text: value }].slice(-20);
-      else if (kind === 'reset') Object.assign(c, { reset: now, adj: 0 }); else if (kind === 'kick') c.kick = now; else c[kind] = value;
+      if (kind === 'coins') c.coins = (+c.coins || 0) + value; else if (kind === 'prize') c.prize = value ? { p: value, till: now + 6048e5 } : null;
+      else if (kind === 'adj') c.adj = (+c.adj || 0) + value; else if (kind === 'mail') c.mail = [...(c.mail || []), { at: now, text: value }].slice(-20);
+      else if (kind === 'reset') Object.assign(c, { reset: now, adj: 0, coins: 0 }); else if (kind === 'kick') c.kick = now; else c[kind] = value;
       await ref.set(c);
       if (kind === 'block' || kind === 'hide') { const s = await C.site() || {}, off = new Set(s.off || []); c.block || c.hide ? off.add(id) : off.delete(id); await db.doc('site/config').set({ ...s, off: [...off] }); }
+      // корону должны видеть все, а ctl видит только сам ученик, поэтому призы лежат ещё и в настройках сайта
+      if (kind === 'prize') { const s = await C.site() || {}, w = Object.fromEntries(Object.entries(s.prizes || {}).filter(([k, x]) => k !== id && x.till > now)); if (c.prize) w[id] = { w: value.split(',')[0], till: c.prize.till }; await db.doc('site/config').set({ ...s, prizes: w }); }
       if (kind === 'reset') for (const n of ['board', 'stats']) await db.doc(`${n}/${id}`).delete();
       if (kind === 'name') for (const n of ['board', 'stats']) { const d = plainOf(await db.doc(`${n}/${id}`).get()); if (d) await db.doc(`${n}/${id}`).set({ ...d, nick: '', avatar: '' }); }
       await jot(note);
     };
-    C.board = async weekly => {
-      if (!db) return null; const wk = monday(), off = (await C.site().catch(() => null))?.off || [];
-      return (await all('board')).filter(r => !r.hide && !off.includes(r.id)).map(r => row({ ...r, xp: weekly ? (r.wk === wk ? r.week : 0) : r.xp })).filter(r => r.xp > 0).sort((a, b) => b.xp - a.xp).map((r, i) => ({ ...r, place: i + 1, mine: r.id === me })).filter(r => r.place <= 100 || r.mine);
+    const ranked = async xpOf => {
+      if (!db) return null; const s = await C.site().catch(() => null) || {}, off = s.off || [], pr = s.prizes || {};
+      return (await all('board')).filter(r => !r.hide && !off.includes(r.id)).map(r => row({ ...r, look: String(r.look || '').replace(/(^|,)w:[^,]*/g, '') + (pr[r.id]?.till > Date.now() ? ',w:' + pr[r.id].w : ''), xp: xpOf(r) })).filter(r => r.xp > 0).sort((a, b) => b.xp - a.xp).map((r, i) => ({ ...r, place: i + 1, mine: r.id === me })).filter(r => r.place <= 100 || r.mine);
     };
-    C.users = async () => { const wk = monday(), [st, ct] = await Promise.all([all('stats'), all('ctl')]); return st.map(r => row({ ...r, week: r.wk === wk ? r.week : 0, ctl: ct.find(c => c.id === r.id) || {} })).sort((a, b) => b.seen.localeCompare(a.seen)); };
+    const lastXp = r => r.wk === monday(-7) ? r.week : r.lwk === monday(-7) ? r.lxp : 0;
+    C.board = weekly => { const wk = monday(); return ranked(r => weekly ? (r.wk === wk ? r.week : 0) : r.xp); };
+    C.champions = async () => (await ranked(lastXp) || []).slice(0, 3);
+    C.users = async () => { const wk = monday(), [st, ct] = await Promise.all([all('stats'), all('ctl')]); return st.map(r => row({ ...r, week: r.wk === wk ? r.week : 0, ctl: (c => ({ ...c, prize: c.prize?.till > Date.now() ? c.prize.p : '', till: c.prize?.till, last: lastXp(r) }))(ct.find(c => c.id === r.id) || {}) })).sort((a, b) => b.seen.localeCompare(a.seen)); };
     return C;
   }
 
@@ -119,6 +125,7 @@ const cloud = (() => {
     reports: async (close = null) => ok(await sb.rpc('chat_reports', { p_close: close }))
   };
   C.board = async weekly => sb ? ok(await sb.rpc('leaderboard', { weekly })).map(row) : null;
+  C.champions = async () => { if (!sb) return []; const r = await sb.rpc('champions'); return r.error ? [] : r.data.map(row); }; // до нового schema.sql победителей просто не видно
   C.site = async () => sb ? ok(await sb.from('site').select('data').eq('id', 1).maybeSingle())?.data || null : null;
   C.saveSite = async (data, note) => ok(await sb.rpc('admin_save_site', { new_data: data, note }));
   C.mine = async () => C.user ? ok(await sb.rpc('my_state')) : null;
@@ -136,7 +143,7 @@ const cloud = (() => {
   };
   const sample = async (p, o) => { const text = await ask(p); o?.onText?.({ text }); return { text }; };
   sample.json = async p => { const t = await ask(p + '\nNo escribas nada fuera del JSON.'), a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0) throw { code: 'server' }; return JSON.parse(t.slice(a, b + 1)); };
-  C.sample = sample;
+  if (cfg.ai) C.sample = sample; // включается в config.js, когда серверная функция ai готова
   return C;
 })();
 

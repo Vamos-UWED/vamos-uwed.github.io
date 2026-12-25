@@ -796,7 +796,132 @@ El, la, los, las, множественное число и прилагател�
 Никто|Hech kim|No one
 Звук новых сообщений|Yangi xabarlar ovozi|New message sound
 Включён|Yoqilgan|On
-Выключен|O‘chirilgan|Off`;
+Выключен|O‘chirilgan|Off
+Лайфхаки|Layfxaklar|Life hacks
+← Лайфхаки|← Layfxaklar|← Life hacks
+Фраза дня|Kun iborasi|Phrase of the day
+Все лайфхаки|Barcha layfxaklar|All life hacks
+Слово дня|Kun so‘zi|Word of the day
+Одно слово для всех, шесть попыток.|Hamma uchun bitta so‘z, oltita urinish.|One word for everyone, six tries.
+Угадать|Topish|Guess
+Осталось попыток: {}|Qolgan urinishlar: {}|Tries left: {}
+Ты угадал слово! Завтра новое.|So‘zni topding! Ertaga yangisi.|You got the word! A new one tomorrow.
+Завтра будет новое слово.|Ertaga yangi so‘z bo‘ladi.|A new word comes tomorrow.
+Посмотреть|Ko‘rish|View
+Самые нужные фразы для урока. Нажми и послушай, потом потренируйся.|Dars uchun eng kerakli iboralar. Bosib eshit, keyin mashq qil.|The most useful phrases for class. Tap to listen, then practise.
+Почему опоздал?|Nega kechikding?|Why are you late?
+Случайное объяснение|Tasodifiy sabab|Random excuse
+Начало|Boshi|Beginning
+Причина|Sabab|Reason
+Конец|Oxiri|Ending
+Опоздал на урок|Darsga kechikdim|Late for class
+Войти, извиниться и объяснить почему|Kirish, uzr so‘rash va sababini aytish|Come in, say sorry and explain why
+Тренировка|Mashq|Practice
+Тренировка:|Mashq:|Practice:
+Тренировка с другими словами|Boshqa so‘zlar bilan mashq|Practise with other words
+Не понимаю|Tushunmayapman|I don’t understand
+Попросить повторить, сказать медленнее, объяснить|Takrorlash, sekinroq aytish, tushuntirishni so‘rash|Ask to repeat, slow down or explain
+Спросить учителя|O‘qituvchidan so‘rash|Ask the teacher
+Про задания, оценки, экзамен и материалы|Vazifalar, baholar, imtihon va materiallar haqida|About tasks, grades, exams and materials
+Домашка|Uy vazifasi|Homework
+Узнать задание, сдать позже, честно признаться|Vazifani bilish, keyin topshirish, rostini aytish|Ask what it is, hand it in later, be honest
+Выйти и отпроситься|Chiqish va ruxsat so‘rash|Leave the room
+Туалет, самочувствие, уйти раньше|Hojatxona, sog‘liq, erta ketish|Toilet, feeling unwell, leaving early
+Выиграть время и не молчать|Vaqt yutish va jim qolmaslik|Buy time and keep talking
+Онлайн-урок|Onlayn dars|Online class
+Звук, камера, интернет, ссылка|Ovoz, kamera, internet, havola|Sound, camera, internet, link
+В паре и в группе|Juftlikda va guruhda|In pairs and groups
+Договориться, поспорить, попросить конспект|Kelishish, bahslashish, konspekt so‘rash|Agree, argue, ask for notes
+Написать учителю|O‘qituvchiga yozish|Write to the teacher
+Готовые письма: скопируй и отправь|Tayyor xatlar: nusxa ol va yubor|Ready messages: copy and send
+Хитрости языка|Til hiylalari|Language tricks
+Как говорить больше, зная меньше|Kam bilib, ko‘p gapirish|How to say more with less
+Маленькие правила, которые сразу помогают.|Darrov yordam beradigan kichik qoidalar.|Small rules that help right away.
+Мои фразы|Mening iboralarim|My phrases
+То, что ты отметил звёздочкой|Yulduzcha bilan belgilaganlaring|Everything you starred
+Отмечено:|Belgilangan:|Starred:
+Найти фразу|Iborani topish|Find a phrase
+Найти фразу, например «туалет» или «examen»|Iborani top, masalan «examen»|Find a phrase, for example “examen”
+Такой фразы пока нет.|Bunday ibora hozircha yo‘q.|No such phrase yet.
+Послушать всё|Hammasini eshitish|Play all
+Остановить|To‘xtatish|Stop
+В избранное|Sevimlilarga|Add to favourites
+Скопируй письмо, впиши своё имя в конце и отправь. Если учитель мужчина, замени profesora на profesor.|Xatdan nusxa ol, oxiriga ismingni yoz va yubor. O‘qituvchi erkak bo‘lsa, profesora o‘rniga profesor yoz.|Copy the message, add your name at the end and send it. If your teacher is a man, change profesora to profesor.
+Опоздаю на урок|Darsga kechikaman|I’ll be late
+Не приду, болею|Kelolmayman, kasalman|I’m ill and can’t come
+Отправляю домашку|Uy vazifasini yuboryapman|Sending my homework
+Вопрос про экзамен|Imtihon haqida savol|A question about the exam
+Скопировано|Nusxa olindi|Copied
+Не скопировалось|Nusxa olinmadi|Couldn’t copy
+Скопировать результат|Natijadan nusxa olish|Copy the result
+Показать в La plaza|La plaza’da ko‘rsatish|Share in La plaza
+Что там?|U yerda nima?|What’s there?
+Картинка открывается по кусочкам. Угадай её раньше, чем кончится время.|Rasm bo‘lak-bo‘lak ochiladi. Vaqt tugaguncha top.|The picture opens piece by piece. Guess it before time runs out.
+Гонка на мопедах|Mopedlar poygasi|Scooter race
+Отвечай быстро и обгони Paco, Lola и Nico. Серия ответов включает турбо.|Tez javob ber va Paco, Lola, Nico’dan o‘zib ket. Ketma-ket to‘g‘ri javoblar turboni yoqadi.|Answer fast and beat Paco, Lola and Nico. A streak switches on turbo.
+Бомба|Bomba|Bomb
+Верный ответ даёт секунды, ошибка отнимает. Сколько продержишься?|To‘g‘ri javob soniya qo‘shadi, xato olib tashlaydi. Qancha chidaysan?|A right answer adds seconds, a mistake takes them. How long can you last?
+Учитель спрашивает|O‘qituvchi so‘rayapti|The teacher asks
+Ответь учителю, пока у него есть терпение.|O‘qituvchining sabri tugaguncha javob ber.|Answer the teacher before the patience runs out.
+Пять букв, шесть попыток. Каждый день одно слово для всех.|Besh harf, oltita urinish. Har kuni hamma uchun bitta so‘z.|Five letters, six tries. One word a day for everyone.
+Игра дня: очки x2|Kun o‘yini: ochkolar x2|Game of the day: points x2
+Игра дня: очки удвоены.|Kun o‘yini: ochkolar ikki baravar.|Game of the day: points doubled.
+Что ты скажешь?|Nima deysan?|What do you say?
+Теперь не растеряешься|Endi dovdirab qolmaysan|Now you’re ready
+К фразам|Iboralarga|Back to phrases
+Дальше: {}|Keyingisi: {}|Next: {}
+Ещё раз, и запомнишь|Yana bir marta, va eslab qolasan|Once more and you’ll remember
+Хорошо|Yaxshi|Good
+Картинка {} из {}|Rasm {} / {}|Picture {} of {}
+Чем раньше угадаешь, тем больше очков|Qancha erta topsang, shuncha ko‘p ochko|The sooner you guess, the more points
+Угадано: {} из {}. Счёт: {}.|Topildi: {} / {}. Hisob: {}.|Guessed: {} of {}. Score: {}.
+Приготовься|Tayyorlan|Get ready
+Место: {}|O‘rin: {}|Place: {}
+Первое место! Кубок твой.|Birinchi o‘rin! Kubok seniki.|First place! The cup is yours.
+Второе место. Чуть-чуть не хватило.|Ikkinchi o‘rin. Ozgina yetmadi.|Second place. So close.
+Третье место.|Uchinchi o‘rin.|Third place.
+Четвёртое место. Попробуй ещё раз.|To‘rtinchi o‘rin. Yana urinib ko‘r.|Fourth place. Try again.
+Правильных: {}|To‘g‘ri: {}|Correct: {}
+Выбери форму глагола|Fe’l shaklini tanla|Choose the verb form
+El или la?|El yoki la?|El or la?
+Как это по-испански?|Ispanchasi qanday?|How do you say it in Spanish?
+Бомба взорвалась. Правильных ответов: {}.|Bomba portladi. To‘g‘ri javoblar: {}.|The bomb went off. Correct answers: {}.
+Терпение: {}|Sabr: {}|Patience: {}
+Время вышло.|Vaqt tugadi.|Time’s up.
+Этот ответ не подходит к вопросу.|Bu javob savolga mos emas.|That answer doesn’t fit the question.
+У учителя кончилось терпение. Верных ответов: {}.|O‘qituvchining sabri tugadi. To‘g‘ri javoblar: {}.|The teacher ran out of patience. Correct answers: {}.
+Учитель доволен. Верных ответов: {} из {}.|O‘qituvchi mamnun. To‘g‘ri javoblar: {} / {}.|The teacher is happy. Correct answers: {} of {}.
+Угадай испанское слово из 5 букв. Ударения писать не надо.|5 harfli ispancha so‘zni top. Urg‘u belgisi shart emas.|Guess the 5-letter Spanish word. No accents needed.
+буква на месте|harf joyida|right place
+буква есть, но не тут|harf bor, lekin bu yerda emas|wrong place
+буквы нет|harf yo‘q|not in the word
+Стереть|O‘chirish|Delete
+Нужно 5 букв.|5 ta harf kerak.|You need 5 letters.
+Готово! Завтра будет новое слово.|Tayyor! Ertaga yangi so‘z bo‘ladi.|Done! A new word comes tomorrow.
+Не получилось, но слово ты запомнишь. Завтра будет новое.|Bo‘lmadi, lekin so‘zni eslab qolasan. Ertaga yangisi.|Not this time, but you’ll remember the word. A new one tomorrow.
+Ещё слово|Yana so‘z|Another word
+Очки: +{}|Ochkolar: +{}|Points: +{}
+Очки: +{}, монеты: +20|Ochkolar: +{}, tangalar: +20|Points: +{}, coins: +20
+Получи приз недели|Hafta sovrinini ol|Win the weekly prize
+Пройди тренировку в 5 темах лайфхаков|Layfxaklarning 5 mavzusida mashq qil|Practise 5 life hack topics
+Тебе дали монеты|Senga tangalar berildi|You got coins
+Ты победитель недели!|Sen hafta g‘olibisan!|You are the winner of the week!
+Золотая корона|Oltin toj|Golden crown
+Огненная корона|Olovli toj|Fire crown
+Ледяная корона|Muz toj|Ice crown
+Монеты вдвойне|Tangalar ikki baravar|Double coins
+Всё в магазине за полцены|Do‘konda hammasi yarim narxda|Everything in the shop half price
+Приз действует ещё|Sovrin yana amal qiladi:|The prize lasts another
+Показать в рейтинге|Reytingda ko‘rsatish|Show in the leaderboard
+Приз недели ещё|Hafta sovrini yana|Weekly prize:
+· всё за полцены|· hammasi yarim narxda|· everything half price
+· монеты вдвойне|· tangalar ikki baravar|· double coins
+· всё за полцены · монеты вдвойне|· hammasi yarim narxda · tangalar ikki baravar|· everything half price · double coins
+Победители прошлой недели|O‘tgan hafta g‘oliblari|Last week’s winners
+Объясни проще|Osonroq tushuntir|Explain it simply
+Проверь эти слова:|Bu so‘zlarni tekshir:|Check these words:
+Открыть правило урока|Dars qoidasini ochish|Open the lesson rule
+Проверка текста и речи, а также ответы AI пока не работают.|Matn va nutqni tekshirish hamda AI javoblari hozircha ishlamaydi.|Checking of texts and speech and AI answers don’t work yet.`;
 const I18N = (() => {
   const exact = { uz: new Map(), en: new Map() }, pat = { uz: [], en: [] };
   const load = () => { for (const l of STRINGS.split('\n')) { const [ru, uz, en] = l.split('|'); for (const [k, v] of [['uz', uz], ['en', en]]) if (ru.includes('{}')) pat[k].push([new RegExp('^' + ru.split('{}').map(x => x.replace(/[.*+?^$()[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]); else exact[k].set(ru, v); } };

@@ -3,11 +3,11 @@
 
 /* ---------- внешность ---------- */
 // S.look: что надето, по одной вещи каждого вида; шапка хранится отдельно в S.hat, аватарка в S.avatar
-const myLook = () => ({ ...S.look, h: S.hat });
+const myLook = () => { const w = prize()?.p.split(',')[0]; return { ...S.look, h: S.hat, ...(WINS[w] ? { w } : {}) }; };
 const LOOK_KEYS = ['h', 'f', 't', 'n', 'b', 'g', 'k', 'c', 's', 'p', 'm'];
 const lookStr = () => { const l = myLook(); return LOOK_KEYS.filter(k => l[k]).map(k => k + ':' + l[k]).join(','); };
 // чужая внешность приходит с сервера: берём только коды вещей, которые есть в каталоге
-const lookOf = s => { const o = {}; for (const x of String(s || '').split(',')) { const [k, v] = x.split(':'); if (LOOK_KEYS.includes(k) && Object.hasOwn(BYKEY, itemKey(k, v)) && BYKEY[itemKey(k, v)].type === k) o[k] = v; } return o; };
+const lookOf = s => { const o = {}; for (const x of String(s || '').split(',')) { const [k, v] = x.split(':'); if (k === 'w' && Object.hasOwn(WINS, v)) o.w = v; if (LOOK_KEYS.includes(k) && Object.hasOwn(BYKEY, itemKey(k, v)) && BYKEY[itemKey(k, v)].type === k) o[k] = v; } return o; };
 const has = it => it.p === 0 || S.own.includes(it.key), wearing = it => it.type === 'a' ? S.avatar === it.id : it.type === 'h' ? S.hat === it.id : S.look[it.type] === it.id;
 const itName = it => it.tr[S.lang] || it.tr.ru;
 
@@ -17,10 +17,10 @@ function avatarHtml(a, nick, lk = {}) {
   const in1 = isPhoto(a) ? `<img class="av" src="${a}" alt="">` : !x ? `<span class="av" data-ntr>${esc([...(nick || '?').trim()][0]?.toUpperCase() || '?')}</span>`
     : `<span class="av" style="background:${x[0]}">${x[1] ? `<svg viewBox="0 0 64 64">${x[1]}</svg>` : `<svg viewBox="${lk.h && lk.h !== 'gafas' ? '-26 -54 252 226' : '-6 -8 212 190'}">${ART.bull(lk)}</svg>`}</span>`;
   const hat = lk.h && !isBull(a) && ART.HATS[lk.h]?.[2], helm = lk.h === 'astronauta';
-  return `<span class="pf" aria-hidden="true">${in1}${lk.f && FRAMES[lk.f] ? `<svg class="fr" viewBox="0 0 100 100">${FRAMES[lk.f]}</svg>` : ''}${hat ? `<svg class="ha ${helm ? 'helm' : ''}" viewBox="${helm ? '-10 -28 220 220' : '0 -60 200 110'}">${hat}</svg>` : ''}</span>`;
+  return `<span class="pf" aria-hidden="true">${in1}${lk.w ? `<svg class="fr win" viewBox="0 0 100 100">${WINS[lk.w].f}</svg>` : lk.f && FRAMES[lk.f] ? `<svg class="fr" viewBox="0 0 100 100">${FRAMES[lk.f]}</svg>` : ''}${hat ? `<svg class="ha ${helm ? 'helm' : ''}" viewBox="${helm ? '-10 -28 220 220' : '0 -60 200 110'}">${hat}</svg>` : ''}</span>`;
 }
-const nameHtml = (nick, lk = {}) => nick ? `<span data-ntr${lk.n ? ` class="nc n-${lk.n}"` : ''}>${esc(nick)}</span>` : '<span>Ученик</span>';
-const tagHtml = (lk = {}, adm) => { const it = lk.t && BYKEY['t-' + lk.t]; return (adm ? '<span class="tg adm" data-ntr>ADMIN</span>' : '') + (it ? `<span class="tg r${NEEDS[it.key] ? 'x' : rarity(it.p)} t-${it.id}" lang="es" data-ntr title="${esc(itName(it))}">${it.es}</span>` : ''); };
+const nameHtml = (nick, lk = {}) => nick ? `<span data-ntr${lk.n || lk.w ? ` class="nc n-${lk.w ? WINS[lk.w].n : lk.n}"` : ''}>${esc(nick)}</span>` : '<span>Ученик</span>';
+const tagHtml = (lk = {}, adm) => { const it = lk.t && BYKEY['t-' + lk.t]; return (adm ? '<span class="tg adm" data-ntr>ADMIN</span>' : '') + (lk.w ? `<span class="tg wt w-${lk.w}" lang="es" data-ntr>TOP 1</span> ` : '') + (it ? `<span class="tg r${NEEDS[it.key] ? 'x' : rarity(it.p)} t-${it.id}" lang="es" data-ntr title="${esc(itName(it))}">${it.es}</span>` : ''); };
 
 /* ---------- карточка человека ---------- */
 const sceneOf = lk => (BGS[lk.b] || BGS['']) + ART.rider(lk);
@@ -37,12 +37,16 @@ function modal(html, cls = '') {
   $('#modal')?.close(); const d = document.createElement('dialog'); d.id = 'modal'; d.className = cls; d.innerHTML = `<button class="x" aria-label="Закрыть">✕</button>${html}`;
   document.body.append(d); d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d) d.close(); }; $('.x', d).onclick = () => d.close(); d.showModal(); return d;
 }
-addEventListener('hashchange', () => $('#modal')?.close());
+addEventListener('hashchange', () => { $('#modal')?.close(); sheet = false; });
+const shut = () => { sheet = false; pickKey = ''; $$('[data-good]').forEach(x => x.setAttribute('aria-pressed', false)); drawTry(); };
+// на телефоне окно примерки закрывается и нажатием мимо него
+document.addEventListener('click', e => { if (!sheet || view !== 'shop' || innerWidth > 899 || !e.isTrusted || !e.target.isConnected || e.target.closest('#try,[data-good],#modal,.toast,#dock')) return; e.preventDefault(); e.stopPropagation(); shut(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheet && view === 'shop') shut(); });
 
 /* ---------- покупки ---------- */
 const NOSALE = 200;
 const sales = () => seedPick(ITEMS.filter(x => x.p >= NOSALE && !NEEDS[x.key]), 'oferta' + iso(), 3);
-const price = it => sales().includes(it) ? Math.round(it.p * .7) : it.p;
+const price = it => Math.round(it.p * (perk('rebaja') ? .5 : sales().includes(it) ? .7 : 1)); // приз недели: всё за полцены
 // почему пока нельзя купить; пустая строка: можно
 function lockOf(it) {
   const a = NEEDS[it.key] && ACH.find(x => x[0] === NEEDS[it.key]);
@@ -75,6 +79,7 @@ function shop() {
   const list = ITEMS.filter(x => x.type === shopTab && (!onlyMine || has(x))), off = sales(), it = BYKEY[pickKey], claimed = S.gd === iso();
   const gn = S.gd === iso(-1) || claimed ? S.gn : 0, next = claimed ? gn : gn + 1;
   show(`<div class="head"><h1>Магазин</h1><p class="purse">${COIN}<b data-ntr>${coins()}</b><span class="soft">монет</span></p></div>
+  ${cloud.admin ? '<p><a class="btn alt" href="#admin" id="mint">Добавить себе монеты</a></p>' : ''}${prize() ? `<p class="winbar">Приз недели ещё <b data-ntr>${leftTime(prize().till)}</b>${perk('rebaja') ? ' · всё за полцены' : ''}${perk('doble') ? ' · монеты вдвойне' : ''}</p>` : ''}
   <p class="lead">Монеты даются за учёбу: 10 очков = 1 монета. Нажми на вещь и сначала примерь её, это бесплатно.</p>
   <div class="deals"><section class="card gift1"><h2>Подарок дня</h2><div class="week" data-ntr>${GIFTS.map((n, i) => `<i class="${i < (next - 1) % 7 || claimed && i === (gn - 1) % 7 ? 'got' : i === (next - 1) % 7 ? 'now' : ''}">${n}</i>`).join('')}</div>${claimed ? '<p class="soft">Сегодняшний подарок уже у тебя. Приходи завтра, будет больше.</p>' : `<button class="btn sun" id="daily">Забрать: +${GIFTS[(next - 1) % 7]}</button>`}</section>
   <section class="card pin"><h2>Пиньята</h2><button class="pinb" id="pin" aria-label="Разбить пиньяту">${PINATA}</button><p class="soft">Внутри вещь, которой у тебя нет. Шансы: обычная 55%, редкая 33%, эпическая 12%.</p><button class="btn alt" id="pin2">Разбить: ${PIN_P}</button></section>
@@ -87,6 +92,7 @@ function shop() {
   $$('[data-good]').forEach(b => b.onclick = () => { pickKey = b.dataset.good; sheet = true; beep('tap'); $$('[data-good]').forEach(x => x.setAttribute('aria-pressed', x.dataset.good === pickKey)); drawTry(); const g = BYKEY[pickKey]; if (g.type === 'x') confetti(g.id); });
   if ($('#daily')) $('#daily').onclick = () => { const n = GIFTS[(next - 1) % 7]; S.gn = next; S.gd = iso(); S.bonus += n; save(); beep('coin'); confetti(); again(shop); };
   $('#frz').onclick = () => { if (S.fz >= 2 || coins() < FRZ_P) return; S.fz++; S.spent += FRZ_P; save(); beep('coin'); again(shop); };
+  if ($('#mint')) $('#mint').onclick = () => { atab = 'gifts'; giftTo = 'me'; };
   $('#pin').onclick = $('#pin2').onclick = smash;
 }
 const GIFTS = [5, 10, 15, 20, 25, 30, 60], PIN_P = 300, FRZ_P = 200;
@@ -99,7 +105,7 @@ function drawTry() {
   const extra = !it ? '<p class="soft" style="margin-top:12px">Так тебя видят другие. Выбери вещь и примерь.</p>' : `${it.type === 'm' ? `<div class="msgs"><p class="msg me b-${it.id}" lang="es" data-ntr>¿Qué tal? 😀</p></div>` : ''}<div class="deal"><p><b lang="es" data-ntr>${it.es}</b> <button class="ps" data-say="${esc(it.es)}" aria-label="Послушать: ${esc(it.es)}">${I.sound}</button><br><span data-ntr>${esc(itName(it))}</span> <span class="rr r${rarity(it.p)}">${RAR[rarity(it.p)][1]}</span></p>
     ${own ? `<button class="btn ${wearing(it) ? 'alt' : ''}" id="wear" ${wearing(it) && it.type === 'a' ? 'disabled' : ''}>${wearing(it) ? it.type === 'a' ? 'Надето' : 'Снять' : 'Надеть'}</button>` : lock ? `<p class="lk">${lock[0]} ${lock[1]}</p>` : `<button class="btn sun" id="buy" ${left > 0 ? 'disabled' : ''}>Купить: ${p}</button>`}</div>${!own && left > 0 ? `<p class="soft">Не хватает монет: ${left}. Это ${left * 10} очков.</p>` : ''}`;
   box.innerHTML = `<button class="x" id="tryx" aria-label="Закрыть">✕</button>${cardHtml(meCard(over), extra)}`; box.classList.toggle('up', sheet && !!it);
-  $('#tryx').onclick = () => { sheet = false; pickKey = ''; $$('[data-good]').forEach(x => x.setAttribute('aria-pressed', false)); drawTry(); };
+  $('#tryx').onclick = shut;
   if ($('#buy')) $('#buy').onclick = () => { if (buy(it)) { again(shop); toast(ART.medal(true, QIC.perfect), '¡Es tuyo!', itName(it)); } };
   if ($('#wear')) $('#wear').onclick = () => { wear(it, !wearing(it)); beep('tap'); again(shop); };
 }

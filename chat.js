@@ -15,7 +15,7 @@ const hm = at => { const d = new Date(+at), n = new Date(), p = x => String(x).p
 const canChat = () => cloud.mode === 'supabase' && !!cloud.user && !ghost && !mine.block;
 
 /* ---------- колокольчик ---------- */
-let news = null, newsFor = '', openKey = '', pulseBusy = false, lastSeen = 0;
+let tick0, news = null, newsFor = '', openKey = '', pulseBusy = false, lastSeen = 0;
 const TITLE = document.title, dmSum = () => (news?.dm || []).reduce((a, x) => a + +x.n, 0);
 // новости самого сайта: письма админа и награды за последние две недели
 const ownNews = () => [...(mine.mail || []).map(m => ({ k: 'mail', at: +m.at, text: m.text })), ...Object.entries(S.ach).filter(([, at]) => Date.now() - at < 12096e5).map(([id, at]) => ({ k: 'ach', at, a: ACH.find(x => x[0] === id) })).filter(x => x.a)].sort((a, b) => b.at - a.at).slice(0, 12);
@@ -32,6 +32,7 @@ async function pollBell() {
     const r = await cloud.pulse(S.gl); if (cloud.user?.id !== id || !r) return; const first = newsFor !== id; if (first) lastSeen = 0; newsFor = id; news = r;
     if (!was) save(); // внешность уходит на сервер, как только он её умеет
     takeGifts(r.gifts);
+    if (tick0 !== undefined && !first && r.tick !== undefined && r.tick !== tick0) cloud.mine().then(m => { if (m && cloud.user?.id === id) { mine = m; arrive(); } }).catch(() => {}); tick0 = r.tick; // админ дал монеты, приз или написал
     const inbox = [...r.dm.map(x => ({ ...x, to: x.pid })), ...r.re.map(x => ({ ...x, to: x.room }))], fresh = inbox.filter(x => x.id > lastSeen && !(x.to === openKey && !document.hidden)); lastSeen = Math.max(lastSeen, ...inbox.map(x => x.id));
     if (fresh.length) first ? toast(MAIL_IC, 'Новые сообщения', `Непрочитанных: ${dmSum() + r.re.length}`) : ring1(fresh[0]);
     drawBell(); if (!$('#bellp').hidden) bellPanel(true); document.dispatchEvent(new Event('news'));

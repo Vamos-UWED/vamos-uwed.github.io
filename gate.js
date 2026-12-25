@@ -97,13 +97,13 @@ const CROWN = '<svg class="crown" viewBox="0 0 40 28" aria-hidden="true"><path d
 function board() {
   const end = new Date(cloud.monday() + 'T00:00:00Z').getTime() + 7 * 864e5 - Date.now(), dd = Math.floor(end / 864e5), hh = Math.floor(end % 864e5 / 36e5);
   show(`<h1>Рейтинг</h1><p class="lead">Очки даются за верные ответы, игры, чтение и разговор.</p>
-  <div class="seg"><button data-w="1" aria-pressed="${weekly}">Эта неделя</button><button data-w="" aria-pressed="${!weekly}">Всё время</button></div><div id="bd"><p class="wait" style="margin-top:20px">Загружаю</p></div>`);
+  <div class="seg"><button data-w="1" aria-pressed="${weekly}">Эта неделя</button><button data-w="" aria-pressed="${!weekly}">Всё время</button></div><div id="last"></div><div id="bd"><p class="wait" style="margin-top:20px">Загружаю</p></div>`);
   $$('[data-w]').forEach(b => b.onclick = () => { weekly = !!b.dataset.w; board(); });
-  const box = $('#bd'), now = weekly;
+  const box = $('#bd'), now = weekly; if (now) lastWeek($('#last'));
   flush().catch(() => {}).then(() => cloud.board(now)).then(rows => {
     if (!box.isConnected) return;
     if (!rows) { box.innerHTML = '<section class="card" style="margin-top:18px"><p>Рейтинг появится, когда у платформы будет вход. Сейчас прогресс хранится только у тебя.</p></section>'; return; }
-    const my = !ghost && rows.find(r => r.mine), top = rows.slice(0, 3), nm = r => nameHtml(r.nick, r.lk = lookOf(r === my ? lookStr() : r.look)), who = r => r.pid && !ghost && cloud.user ? `data-who="${esc(r.pid)}" role="button" tabindex="0"` : '';
+    const my = !ghost && rows.find(r => r.mine), top = rows.slice(0, 3), nm = r => nameHtml(r.nick, r.lk = r === my ? myLook() : lookOf(r.look)), who = r => r.pid && !ghost && cloud.user ? `data-who="${esc(r.pid)}" role="button" tabindex="0"` : '';
     const spot = i => { const r = top[i]; if (!r) return '<div></div>'; const n = nm(r); return `<div class="${r === my ? 'me1' : ''}" ${who(r)}>${i ? '' : CROWN}${avatarHtml(r.avatar, r.nick, r.lk)}<div class="nm">${n}</div><div class="tgs">${tagHtml(r.lk)}</div><div class="st" style="--h:${[150, 112, 84][i]}px"><span data-ntr>${i + 1}</span><small data-ntr>${r.xp}</small></div></div>`; };
     box.innerHTML = `<section class="cup ${now ? '' : 'all'}"><h2>${now ? 'Гонка недели' : 'Зал славы'}</h2><p>${now ? dd ? `До конца недели: ${dd} дн. ${hh} ч.` : `До конца недели: ${hh} ч.` : 'Все очки с первого дня.'}</p>${rows.length ? `<div class="podium">${spot(1)}${spot(0)}${spot(2)}</div>` : '<p style="padding:22px 0">Пока пусто. Сделай один урок и будешь первым.</p>'}</section>
     ${rows.length ? `<section class="card" style="margin-top:14px"><ol class="rank">${rows.map((r, i) => { const n = nm(r); return `${r === my && r.place > 100 ? '<li style="justify-content:center;background:none">…</li>' : ''}<li class="${r === my ? 'mine' : ''}" style="--i:${i}" ${r === my ? 'aria-current="true"' : ''} ${who(r)}><span class="pl">${r.place || i + 1}</span>${avatarHtml(r.avatar, r.nick, r.lk)}<span class="nm"><b>${n} ${tagHtml(r.lk)}${r === my ? '<span class="you">это ты</span>' : ''}</b><small><span>Уроков:</span> ${r.lessons}</small></span><b class="xp">${r.xp}</b></li>`; }).join('')}</ol></section>` : ''}

@@ -26,18 +26,18 @@ async function adminLogin() {
 }
 
 let atab = 'over', people = null;
-const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['chat', 'Сообщения'], ['site', 'Сайт'], ['log', 'Журнал']];
+const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['gifts', 'Монеты и призы'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['chat', 'Сообщения'], ['site', 'Сайт'], ['log', 'Журнал']];
 const FAIL = '<p class="card">Сейчас не загрузилось. Обнови страницу.</p>';
 function admin() {
   if (!cloud.admin || cloud.mode === 'claude' && !adminOpen) return adminLogin();
   show(`<div class="head"><h1>Админ</h1><button class="link" id="aout">Выйти из админки</button></div><div class="atabs" role="tablist">${ATABS.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === atab}">${t}</button>`).join('')}</div><div id="ad"><p class="wait">Загружаю</p></div>`);
   $('#aout').onclick = () => { adminOpen = false; people = null; if (cloud.mode === 'supabase') cloud.signOut(); location.hash = 'home'; };
   $$('[data-t]').forEach(b => b.onclick = () => { atab = b.dataset.t; admin(); });
-  ({ over: aOver, users: aUsers, units: aUnits, texts: aTexts, note: aNote, chat: aChat, site: aSite, log: aLog })[atab]($('#ad'));
+  ({ over: aOver, users: aUsers, gifts: aGifts, units: aUnits, texts: aTexts, note: aNote, chat: aChat, site: aSite, log: aLog })[atab]($('#ad'));
 }
 // меняем только нужные поля: остальное берём из свежей копии
 async function saveSite(patch, note) { const cur = await cloud.site() || {}; siteData = { ...SITE0, ...cur, ...patch }; await cloud.saveSite(siteData, note); plugContent(); drawNote(); }
-const oops = () => toast(MAIL_IC, 'Не получилось', 'Проверь интернет и попробуй ещё раз.');
+const oops = e => toast(MAIL_IC, 'Не получилось', String(e?.message) === 'unknown' || e?.code === '42703' ? 'Сначала запусти новый файл schema.sql в Supabase, раздел SQL Editor.' : 'Проверь интернет и попробуй ещё раз.', 6000);
 const doneT = t => toast(ART.medal(true, QIC.tasks), 'Готово', t);
 const getPeople = async () => { await flush().catch(() => {}); return people = (await cloud.users()).map(r => ({ ...r, xp: cloud.mode === 'claude' ? r.xp + (+r.ctl.adj || 0) - (+r.data.adjd || 0) : r.xp })); };
 
@@ -60,7 +60,7 @@ function aUsers(box) {
   getPeople().then(list => {
     if (!box.isConnected) return; const H = [['nick', 'Ученик'], ['xp', 'Очки'], ['week', 'За неделю'], ['lessons', 'Уроки'], ['n', 'Задания'], ['acc', 'Верно'], ['min', 'Минут'], ['seen', 'Последний раз']]; for (const r of list) Object.assign(r, sums(r.data));
     box.innerHTML = `<section class="card"><div class="row"><input type="search" id="find" style="flex:1;min-width:200px" placeholder="Найти по имени или почте" aria-label="Найти по имени или почте"><button class="btn alt" id="csv">Скачать таблицу</button></div><div class="scroll" tabindex="0" style="margin-top:12px"><table class="adm"><thead><tr>${H.map(([k, t]) => `<th><button class="link" data-s="${k}">${t}</button></th>`).join('')}</tr></thead><tbody></tbody></table></div></section><div id="one"></div>`;
-    const tags = r => (r.ctl.block ? '<span class="tag r">закрыт</span> ' : '') + (r.ctl.hide || r.data.hide === 'on' ? '<span class="tag">не в рейтинге</span> ' : '') + (r.ctl.admin ? '<span class="tag">админ</span>' : '');
+    const tags = r => (r.ctl.block ? '<span class="tag r">закрыт</span> ' : '') + (r.ctl.hide || r.data.hide === 'on' ? '<span class="tag">не в рейтинге</span> ' : '') + (r.ctl.admin ? '<span class="tag">админ</span>' : '') + (r.ctl.prize ? ' <span class="tag">приз недели</span>' : '');
     const draw = () => {
       const q = $('#find').value.trim().toLowerCase(), l = list.filter(r => (r.nick + ' ' + r.email).toLowerCase().includes(q)).sort((a, b) => sortBy === 'nick' ? a.nick.localeCompare(b.nick) : sortBy === 'seen' ? b.seen.localeCompare(a.seen) : (parseFloat(b[sortBy]) || 0) - (parseFloat(a[sortBy]) || 0));
       $('tbody', box).innerHTML = l.map(r => `<tr><td><button class="who" data-id="${esc(r.id)}">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span><b data-ntr>${esc(r.nick || 'Без имени')}</b><small data-ntr>${esc(r.email)}</small>${tags(r)}</span></button></td><td>${r.xp}</td><td>${r.week}</td><td>${r.lessons}</td><td>${r.n}</td><td>${r.acc}</td><td>${r.min}</td><td>${ago(r.seen)}</td></tr>`).join('') || '<tr><td colspan="8">Никого не нашлось</td></tr>';
@@ -79,6 +79,7 @@ function aOne(r, jump) {
   <div class="two-col"><div class="f"><h4>Управление</h4>
     <label for="msg1">Сообщение ученику</label><div class="row"><input type="text" id="msg1" maxlength="300" style="flex:1;min-width:180px" placeholder="Увидит при следующем входе"><button class="btn alt" data-do="mail">Отправить</button></div>
     <label for="adj1">Добавить или снять очки</label><div class="row"><input type="number" id="adj1" step="10" min="-100000" max="100000" placeholder="например 50 или -50" style="flex:1;min-width:140px;width:auto"><button class="btn alt" data-do="adj">Применить</button></div>
+    <label for="coin1">Монеты: сейчас ${coinsOf(r)}</label><div class="row"><input type="number" id="coin1" step="50" min="-1000000" max="1000000" placeholder="например 500 или -200" style="flex:1;min-width:140px;width:auto"><button class="btn alt" data-do="coins">Применить</button></div>
     <div class="row next"><button class="btn alt" data-do="hide">${c.hide ? 'Вернуть в рейтинг' : 'Убрать из рейтинга'}</button><button class="btn alt" data-do="name">Сбросить имя и фото</button>${web && cloud.social && !self ? `<button class="btn alt" data-do="mute">${c.mute ? 'Разрешить писать' : 'Запретить писать на день'}</button>` : ''}${self ? '' : `<button class="btn alt" data-do="kick">Выкинуть с сайта</button><button class="btn ${c.block ? 'alt' : 'red'}" data-do="block">${c.block ? 'Открыть доступ' : 'Закрыть доступ'}</button>`}
     <button class="btn alt" data-do="reset" data-sure="1">Обнулить прогресс</button>${web && !self ? `<button class="btn alt" data-do="admin" data-sure="1">${c.admin ? 'Убрать из админов' : 'Сделать админом'}</button><button class="btn alt" data-do="delete" data-sure="1">Удалить аккаунт</button>` : ''}</div>
     ${web ? '' : '<p class="soft" style="margin-top:12px">Здесь «закрыть доступ» прячет страницу и убирает из рейтинга. Чтобы человек совсем не мог открыть ссылку, убери его в кнопке Share у страницы.</p>'}</div>
@@ -86,11 +87,54 @@ function aOne(r, jump) {
   <h4 style="margin-top:18px">По дням</h4>${log.length ? `<table>${log.map(([k, x]) => `<tr><td>${esc(k)}</td><td>${+x[0]} очков</td><td>${Math.round((+x[2] || 0) / 60)} мин</td></tr>`).join('')}</table>` : '<p class="soft">Пока пусто</p>'}</div></div></section>`;
   $$('[data-do]').forEach(b => b.onclick = async () => {
     const k = b.dataset.do; if (b.dataset.sure === '1') { b.dataset.sure = 2; b.classList.add('red'); b.textContent = 'Точно? Нажми ещё раз'; return; }
-    const val = k === 'mail' ? $('#msg1').value.trim() : k === 'adj' ? Math.round(+$('#adj1').value) : k === 'hide' || k === 'block' || k === 'admin' || k === 'mute' ? !c[k] : 1; if ((k === 'mail' || k === 'adj') && !val) return;
-    const T = { mail: 'Сообщение', adj: `Очки ${val > 0 ? '+' : ''}${val}`, hide: val ? 'Убрал из рейтинга' : 'Вернул в рейтинг', name: 'Сбросил имя и фото', mute: val ? 'Запретил писать на день' : 'Разрешил писать', kick: 'Выкинул с сайта', block: val ? 'Закрыл доступ' : 'Открыл доступ', reset: 'Обнулил прогресс', admin: val ? 'Сделал админом' : 'Убрал из админов', delete: 'Удалил аккаунт' }[k];
-    b.disabled = true; try { await cloud.act(k, r.id, val, `${T}: ${name}`); doneT(`${T}: ${name}`); if (k === 'delete') openId = ''; const y = scrollY; admin(); scrollTo(0, y); } catch (e) { console.error(e); b.disabled = false; oops(); }
+    const val = k === 'mail' ? $('#msg1').value.trim() : k === 'adj' ? Math.round(+$('#adj1').value) : k === 'coins' ? fitCoins(r, +$('#coin1').value) : k === 'hide' || k === 'block' || k === 'admin' || k === 'mute' ? !c[k] : 1; if ((k === 'mail' || k === 'adj' || k === 'coins') && !val) return;
+    const T = { mail: 'Сообщение', adj: `Очки ${val > 0 ? '+' : ''}${val}`, coins: `Монеты ${val > 0 ? '+' : ''}${val}`, hide: val ? 'Убрал из рейтинга' : 'Вернул в рейтинг', name: 'Сбросил имя и фото', mute: val ? 'Запретил писать на день' : 'Разрешил писать', kick: 'Выкинул с сайта', block: val ? 'Закрыл доступ' : 'Открыл доступ', reset: 'Обнулил прогресс', admin: val ? 'Сделал админом' : 'Убрал из админов', delete: 'Удалил аккаунт' }[k];
+    b.disabled = true; try { await cloud.act(k, r.id, val, `${T}: ${name}`); if (k === 'coins' && self) await refreshMine(); doneT(`${T}: ${name}`); if (k === 'delete') openId = ''; const y = scrollY; admin(); scrollTo(0, y); } catch (e) { console.error(e); b.disabled = false; oops(e); }
   });
   if (jump) $('#one').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ---------- монеты и приз недели ---------- */
+let giftTo = 'me';
+const nameOf = r => r.nick || r.email || 'Без имени';
+const coinsOf = r => { const d = r.data, self = r.id === cloud.user?.id; return self ? coins() : Math.max(0, Math.floor(((+d.xp || 0) + Math.round((+d.bonus || 0) * 10)) / 10) + (+r.ctl.coins || 0) - (+d.spent || 0)); };
+// забрать можно не больше, чем есть у человека: долгов не бывает
+const fitCoins = (r, n) => { n = Math.max(-1e6, Math.min(1e6, Math.round(n) || 0)); return n < 0 ? -Math.min(-n, coinsOf(r)) : n; };
+async function refreshMine() { mine = await cloud.mine() || mine; arrive(); }
+function aGifts(box) {
+  getPeople().then(list => {
+    if (!box.isConnected) return; const me = list.find(r => r.id === cloud.user.id) || { id: cloud.user.id, nick: S.nick, email: '', data: S, ctl: { coins: S.adc }, xp: S.xp, week: 0 }, others = list.filter(r => r.id !== me.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b))), all = [me, ...others];
+    const shown = list.filter(r => !r.ctl.block && !r.ctl.hide && r.data.hide !== 'on'), last = shown.filter(r => +r.ctl.last).sort((a, b) => b.ctl.last - a.ctl.last).slice(0, 3), now = shown.filter(r => r.week).sort((a, b) => b.week - a.week).slice(0, 3), held = list.filter(r => r.ctl.prize);
+    const line = (r, n, i) => `<div class="item">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span>${i + 1}. <b data-ntr>${esc(nameOf(r))}</b><br><small class="soft">${n} очков</small></span><button class="btn ${i ? 'alt' : 'sun'}" data-pz="${esc(r.id)}">Подарить</button></div>`;
+    box.innerHTML = `<div class="set wideset"><section class="card"><h3>Приз победителю недели</h3><p class="soft">Приз действует 7 дней и потом исчезает сам. Корону и надпись TOP 1 видят все.</p>
+    <h4>Прошлая неделя</h4>${last.map((r, i) => line(r, r.ctl.last, i)).join('') || '<p class="soft">Итоги появятся в понедельник, когда закончится неделя.</p>'}
+    <h4>Лидируют сейчас</h4>${now.map((r, i) => line(r, r.week, i)).join('') || '<p class="soft">На этой неделе очков пока нет.</p>'}
+    ${held.length ? `<h4>Приз сейчас у</h4>${held.map(r => `<div class="item">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span><b data-ntr>${esc(nameOf(r))}</b><br><small class="soft">${perkList(r.ctl.prize).join(', ')}. Осталось ${leftTime(+r.ctl.till)}</small></span><button class="link" data-off="${esc(r.id)}">Забрать</button></div>`).join('')}` : ''}</section>
+    <section class="card f"><h3>Монеты</h3><label for="gw">Кому</label><select id="gw"><option value="me">Себе (${esc(nameOf(me))})</option><option value="all">Всем ученикам (${others.length})</option>${others.map(r => `<option value="${esc(r.id)}">${esc(nameOf(r))}</option>`).join('')}</select><p class="soft" id="gb"></p>
+    <label for="gn">Сколько</label><input type="number" id="gn" step="50" min="-1000000" max="1000000" value="500"><div class="chips inv">${[100, 500, 1000, 5000, 50000].map(n => `<button type="button" data-n="${n}">+${n}</button>`).join('')}</div><p class="soft">Минус забирает монеты: например, -200.</p>
+    <label for="gm">Сообщение (можно не писать)</label><input type="text" id="gm" maxlength="300" placeholder="За лучший ответ на уроке"><div class="row next"><button class="btn sun" id="gg1">Дать монеты</button></div></section></div>`;
+    const sel = $('#gw'), info = () => { giftTo = sel.value; const r = giftTo === 'me' ? me : all.find(x => x.id === giftTo); $('#gb').textContent = r ? `Сейчас монет: ${coinsOf(r)}` : ''; }; if ([...sel.options].some(o => o.value === giftTo)) sel.value = giftTo; sel.onchange = info; info();
+    $$('[data-n]', box).forEach(b => b.onclick = () => { $('#gn').value = b.dataset.n; });
+    $('#gg1').onclick = async e => {
+      const b = e.target, to = giftTo === 'me' ? [me] : giftTo === 'all' ? others : all.filter(r => r.id === giftTo), text = $('#gm').value.trim(), raw = +$('#gn').value; if (!raw || !to.length) return;
+      if (giftTo === 'all' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Точно всем? Нажми ещё раз`; return; }
+      b.disabled = true; let n = 0;
+      try { for (const r of to) { const v = fitCoins(r, raw); if (!v) continue; await cloud.act('coins', r.id, v, `Монеты ${v > 0 ? '+' : ''}${v}: ${nameOf(r)}`); if (text && r !== me) await cloud.act('mail', r.id, text, `Сообщение: ${nameOf(r)}`); n++; } if (to[0] === me) await refreshMine(); doneT(n ? n > 1 ? `Монеты получили: ${n}` : `${nameOf(to[0])}: ${raw > 0 ? '+' : ''}${raw}` : 'Забирать нечего: монет нет'); const y = scrollY; admin(); scrollTo(0, y); } catch (x) { console.error(x); b.disabled = false; oops(x); }
+    };
+    $$('[data-pz]', box).forEach(b => b.onclick = () => prizeBox(list.find(r => r.id === b.dataset.pz)));
+    $$('[data-off]', box).forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно забрать?'; return; } const r = list.find(x => x.id === b.dataset.off); try { await cloud.act('prize', r.id, '', `Забрал приз: ${nameOf(r)}`); if (r.id === me.id) { await refreshMine(); drawMenu(); } admin(); } catch (x) { console.error(x); oops(x); } });
+  }).catch(e => { console.error(e); if (box.isConnected) box.innerHTML = FAIL; });
+}
+function prizeBox(r) {
+  const name = nameOf(r); let w = 'oro';
+  const d = modal(`<h2>Приз для <span data-ntr>${esc(name)}</span></h2><div class="wins">${Object.entries(WINS).map(([k, x]) => `<button data-w1="${k}" aria-pressed="${k === w}">${avatarHtml(r.avatar || 'a0', r.nick, { w: k })}<span>${x.t}</span>${tagHtml({ w: k })}</button>`).join('')}</div>
+  <label class="mineb"><input type="checkbox" id="pd" checked> <span>Монеты вдвойне всю неделю</span></label><label class="mineb"><input type="checkbox" id="pr1"> <span>Всё в магазине за полцены</span></label>
+  <div class="f"><label for="pn">Сразу дать монет</label><input type="number" id="pn" min="0" max="1000000" step="50" value="300"><label for="pt">Поздравление</label><input type="text" id="pt" maxlength="300" value="¡Felicidades! Ты победитель недели."></div><p class="soft">Если приз уже есть, новый заменит его, и неделя начнётся заново.</p><div class="row next"><button class="btn sun" id="pgo">Подарить на 7 дней</button></div>`, 'wide');
+  $$('[data-w1]', d).forEach(b => b.onclick = () => { w = b.dataset.w1; $$('[data-w1]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#pgo', d).onclick = async e => {
+    e.target.disabled = true; const v = [w, $('#pd', d).checked && 'doble', $('#pr1', d).checked && 'rebaja'].filter(Boolean).join(','), n = Math.max(0, Math.min(1e6, Math.round(+$('#pn', d).value) || 0)), text = $('#pt', d).value.trim();
+    try { await cloud.act('prize', r.id, v, `Приз недели: ${name}`); if (n) await cloud.act('coins', r.id, n, `Монеты +${n}: ${name}`); if (text) await cloud.act('mail', r.id, text, `Сообщение: ${name}`); d.close(); if (r.id === cloud.user?.id) { await refreshMine(); drawMenu(); } doneT(`Приз подарен: ${name}`); admin(); } catch (x) { console.error(x); e.target.disabled = false; oops(x); }
+  };
 }
 
 /* ---------- уроки, разделы, игры ---------- */

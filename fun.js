@@ -29,6 +29,8 @@ function drawNote() {
 function arrive() {
   pollBell(); if (mine.block) return;
   if (mine.adj !== undefined && +mine.adj !== (S.adjd || 0)) { S.xp = Math.max(0, S.xp + (+mine.adj || 0) - (S.adjd || 0)); S.adjd = +mine.adj || 0; save(); }
+  const got = (+mine.coins || 0) - S.adc; if (got) { S.adc = +mine.coins || 0; save(); if (got > 0) { toast(COIN, 'Тебе дали монеты', `+${got}`, 5000); beep('coin'); confetti('monedas'); } if (view === 'shop') again(shop); }
+  const pr = prize(); if (pr && +pr.till > S.pz) { S.pz = +pr.till; save(); drawMenu(); award(); champ(pr); }
   const fresh = (mine.mail || []).filter(m => m.at > S.mail).slice(-3);
   for (const m of fresh) toast(MAIL_IC, 'Сообщение от админа', m.text, 9000);
   if (fresh.length) { S.mail = Math.max(...fresh.map(m => m.at)); save(); }
@@ -62,7 +64,11 @@ function plusOne(n) {
 const RANKS = [[1, 'Turista'], [3, 'Viajero'], [6, 'Amigo'], [9, 'Estudiante'], [13, 'Hablante'], [17, 'Diplomático'], [22, 'Embajador'], [30, 'Leyenda']];
 const need = n => 50 * n * (n - 1);
 function levelOf(xp) { let n = 1; while (need(n + 1) <= xp) n++; const a = need(n), b = need(n + 1); return { n, p: Math.round((xp - a) / (b - a) * 100), left: b - xp, name: RANKS.filter(r => r[0] <= n).at(-1)[1] }; }
-const coins = () => Math.max(0, Math.floor(S.xp / 10) + S.bonus - S.spent);
+// S.adc: монеты от админа. Хранится общая сумма с сервера, поэтому дважды она не начислится
+const coins = () => Math.max(0, Math.floor((S.xp + Math.round(S.bonus * 10)) / 10) + S.adc - S.spent);
+// приз победителю недели: { p: 'oro,doble,rebaja', till }. Первое слово это вид короны, дальше бонусы
+const prize = () => mine.prize && +mine.prize.till > Date.now() ? mine.prize : null, perk = k => !!prize()?.p.split(',').includes(k);
+const gameDay = () => seedPick(GAMES.filter(g => !site().hideGames.includes(g.f.name) && g.f.name !== 'palabra'), 'juego' + iso(), 1)[0]?.f.name;
 
 /* ---------- цели ---------- */
 const QIC = { xp: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tasks: '<path d="M4 12l5 5L20 6"/>', games: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5M16 12.500h.01"/>', talk: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', write: '<path d="M4 20l4-1L20 7l-3-3L5 16z"/>', read: '<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>', cards: '<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11q2 0 2 2v12"/>', drill: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', perfect: '<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.200 6.100L12 16.700l-5.500 3 1.200-6.100L3.200 9.400l6.100-.8z"/>' };
@@ -103,7 +109,7 @@ const ACH = [
   ['g10', 'Jugador', 'Сыграй 10 игр', () => cnt('games') >= 10, 'games'], ['g100', 'Campeón', 'Сыграй 100 игр', () => cnt('games') >= 100, 'games'], ['gall', 'De todo un poco', 'Поставь рекорд в 7 играх', () => Object.keys(S.best).length >= 7, 'games'],
   ['r1', 'Lector', 'Прочитай 3 текста', () => Object.keys(S.read).length >= 3, 'read'], ['r8', 'Biblioteca', 'Прочитай 8 текстов', () => Object.keys(S.read).length >= 8, 'read'], ['w10', 'Escritor', 'Сделай 10 письменных заданий', () => cnt('write') >= 10, 'write'],
   ['k10', 'Buena voz', 'Скажи 10 фраз вслух', () => cnt('talk') >= 10, 'talk'], ['c100', 'Memoria', 'Повтори 100 карточек', () => cnt('cards') >= 100, 'cards'], ['c200', 'Diccionario', 'Выучи 200 слов в карточках', () => Object.values(S.srs).filter(x => x[0] >= 3).length >= 200, 'cards'],
-  ['d5', 'En forma', 'Дойди до 5 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 5), 'drill'], ['d10', 'Máquina', 'Дойди до 10 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 10), 'drill'], ['hat', 'Con estilo', 'Купи первую вещь в магазине', () => S.own.length > 0, 'perfect'], ['shop15', 'Coleccionista', 'Собери 15 вещей', () => S.own.length >= 15, 'perfect'], ['shop50', 'Museo', 'Собери 50 вещей', () => S.own.length >= 50, 'perfect'], ['rich', 'Generoso', 'Подари другу вещь', () => cnt('gift') > 0, 'perfect']
+  ['d5', 'En forma', 'Дойди до 5 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 5), 'drill'], ['d10', 'Máquina', 'Дойди до 10 уровня в тренажёре', () => Object.values(S.dr).some(x => x >= 10), 'drill'], ['hat', 'Con estilo', 'Купи первую вещь в магазине', () => S.own.length > 0, 'perfect'], ['shop15', 'Coleccionista', 'Собери 15 вещей', () => S.own.length >= 15, 'perfect'], ['shop50', 'Museo', 'Собери 50 вещей', () => S.own.length >= 50, 'perfect'], ['champ', 'Número uno', 'Получи приз недели', () => S.pz > 0, 'perfect'], ['hacks', 'Con labia', 'Пройди тренировку в 5 темах лайфхаков', () => Object.values(S.hk).filter(x => x >= 80).length >= 5, 'talk'], ['rich', 'Generoso', 'Подари другу вещь', () => cnt('gift') > 0, 'perfect']
 ];
 function award() { for (const [id, t, d, ok, i] of ACH) if (!S.ach[id] && ok()) { S.ach[id] = Date.now(); toast(ART.medal(true, QIC[i]), t, d); } }
 

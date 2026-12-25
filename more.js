@@ -9,6 +9,7 @@ const NAV = [
   ['drill', 'Тренажёр', '<path d="M3 9v6M6 6.500v11M18 6.500v11M21 9v6M6 12h12"/>'],
   ['reading', 'Чтение', '<path d="M12 6c-2.500-2-6-2-9-1v13c3-1 6.500-1 9 1 2.500-2 6-2 9-1V5c-3-1-6.500-1-9 1zM12 6v13"/>'],
   ['games', 'Игры', '<path d="M7 8h10a4 4 0 0 1 4 4v2a3.500 3.500 0 0 1-6.300 2h-5.400A3.500 3.500 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.500v3M6.500 12h3M16 11.500h.01M17.500 13.500h.01"/>'],
+  ['hacks', 'Лайфхаки', '<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.500-.9 1-.9 1.800V18h-5.200v-1.700c0-.8-.3-1.300-.9-1.800zM12 6.500l-1.500 3h3l-1.500 3"/>'],
   ['speaking', 'Speaking', '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>'],
   ['writing', 'Письмо', '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],
   ['test', 'Тест', '<path d="M5 4h14v16H5zM8 9l1.500 1.500L12 8M8 15l1.500 1.500L12 14M14.500 10H16M14.500 16H16"/>'],
@@ -169,7 +170,7 @@ const taskRow = (d, t) => { const h = S.plan.days[d][t], ok = isDone(d, t); retu
 function coach() {
   const L = S.lvl, d = planDay(), pick = (k, list) => `<div class="chips inv" data-g="${k}">${list.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(S[k] || (k === 'mins' ? 30 : 'base')) === String(v)}">${t}</button>`).join('')}</div>`;
   if (!live.talk || live.talk.mode !== 'coach') live.talk = { mode: 'coach', msgs: [] };
-  show(`<h1>Помощник</h1><p class="lead">Проверит, что ты уже знаешь, составит план и ответит на вопросы.</p>
+  show(`<h1>Помощник</h1><p class="lead">Проверит, что ты уже знаешь, составит план и ответит на вопросы.</p>${aiBar()}
   ${!L ? `<section class="card task" style="margin-top:46px">${bull('happy')}<h2>С чего начать?</h2><p style="margin-top:8px">Ответь на 18 коротких вопросов, это около 5 минут. Не знаешь ответа, так и нажми. Потом я составлю план на две недели.</p><div class="row next"><button class="btn" id="chk">Проверить мои знания</button><button class="link" id="zero">Я начинаю с нуля</button></div></section>`
     : `<div class="two-col wide"><section class="card"><p class="soft">Твой уровень</p><h2>${LEVELS[L.n]}</h2>${L.of ? `<p style="margin-top:6px"><span>Верных ответов:</span> ${L.ok} / ${L.of}</p>${L.bad.length ? `<p style="margin-top:12px" class="soft">Эти темы стоит подтянуть:</p><div class="chips inv">${L.bad.slice(0, 8).map(u => `<a href="#unit-${u}" lang="es">${UNITS[u].title}</a>`).join('')}</div>` : ''}` : ''}<div class="row next"><button class="btn alt" id="chk">Проверить ещё раз</button></div></section>
     <section class="card"><h3>Настрой план</h3><p class="soft" style="margin-top:8px">Цель</p>${pick('goal', GOALS)}<p class="soft" style="margin-top:14px">Минут в день</p>${pick('mins', [[15, '15'], [30, '30'], [45, '45']])}<div class="row next"><button class="btn" id="re">Составить новый план</button></div><p id="pn" class="soft" aria-live="polite"></p></section></div>

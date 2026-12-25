@@ -25,13 +25,18 @@ const wake = () => { if (player.src) return off(); player.src = HUSH; player.pla
 function clip(k) {
   if (!clips.has(k)) {
     const [f, a, b] = VOX.get(k), url = 'audio/' + f, cut = x => URL.createObjectURL(new Blob([x], { type: 'audio/mpeg' }));
-    const p = wholePack[f] ? wholePack[f].then(x => cut(x.slice(a, b + 1))) : fetch(url, { headers: { Range: `bytes=${a}-${b}` } }).then(async r => {
+    const get = () => { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000); return fetch(url, { headers: { Range: `bytes=${a}-${b}` }, signal: c.signal }).finally(() => clearTimeout(t)); };
+    const p = wholePack[f] ? wholePack[f].then(x => cut(x.slice(a, b + 1))) : get().catch(get).then(async r => {
       if (r.status === 206) return cut(await r.arrayBuffer()); if (!r.ok) throw Error('audio ' + r.status); wholePack[f] ||= r.arrayBuffer(); return cut((await wholePack[f]).slice(a, b + 1));
     });
     clips.set(k, p); p.catch(() => clips.delete(k));
   }
   return clips.get(k);
 }
+// заранее загружаем то, что человек, скорее всего, нажмёт: тогда звук начинается сразу
+const warm = t => { if (VOX) for (const x of sayParts(t).slice(0, 3)) { const f = voxFind(x); if (f && f.length < 4) f.forEach(k => clip(k).catch(() => {})); } };
+for (const n of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(n, e => { const b = e.target.closest?.('[data-say]'); if (b) warm(b.dataset.say); }, { passive: true });
+const warmPage = () => { if (navigator.connection?.saveData) return; $$('#app [data-say]').slice(0, 16).forEach(b => warm(b.dataset.say)); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const playClip = url => new Promise((res, rej) => {
   sayDone = res; player.onended = res; player.onerror = () => rej(Error('play')); player.src = url; player.defaultPlaybackRate = player.playbackRate = Math.min(1.1, (+S.rate || .88) / .88); player.play().catch(rej);
