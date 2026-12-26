@@ -115,6 +115,7 @@ const cloud = (() => {
   const to = k => ROOMS[k] ? { p_room: k, p_peer: null } : { p_room: null, p_peer: k };
   C.chat = {
     home: async () => ok(await sb.rpc('chat_home')),
+    people: async photo => { const r = await sb.rpc('chat_people', { p_photo: photo }); return r.error ? null : r.data; }, // null: новый schema.sql ещё не выполнен
     list: async (k, after = 0, before = 0) => ok(await sb.rpc('chat_list', { ...to(k), p_after: after, p_before: before })),
     send: async (k, body, { gift = '', re = null } = {}) => ok(await sb.rpc('chat_send', { ...to(k), p_body: body, p_gift: gift, p_re: re })),
     read: async (k, last) => ok(await sb.rpc('chat_read', k === 'bell' || ROOMS[k] ? { p_key: k, p_peer: null, p_last: last } : { p_key: null, p_peer: k, p_last: last })),
@@ -132,6 +133,9 @@ const cloud = (() => {
   C.act = async (kind, id, value, note) => ok(await sb.rpc('admin_act', { kind, target: id, val: String(value ?? ''), note }));
   C.log = async () => ok(await sb.rpc('admin_log_list'));
   C.users = async () => ok(await sb.rpc('admin_users')).map(row);
+  // заходы: false значит, что новый schema.sql ещё не выполнен
+  C.visit = async () => { const r = await sb.rpc('visit'); if (r.error) { if (r.error.code === 'PGRST202') return false; throw r.error; } return true; };
+  C.visits = async () => { const r = await sb.rpc('admin_visits'); if (r.error?.code === 'PGRST202') return null; return ok(r).map(([id, a, b]) => ({ id, a: +a, b: +b })); };
   C.deleteMe = async () => { ok(await sb.rpc('delete_me')); await C.signOut(); };
 
   // AI через серверную функцию

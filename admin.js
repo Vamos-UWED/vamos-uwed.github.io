@@ -26,14 +26,14 @@ async function adminLogin() {
 }
 
 let atab = 'over', people = null;
-const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['gifts', 'Монеты и призы'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['chat', 'Сообщения'], ['site', 'Сайт'], ['log', 'Журнал']];
+const ATABS = [['over', 'Обзор'], ['users', 'Ученики'], ['visits', 'Посещения'], ['gifts', 'Монеты и призы'], ['units', 'Уроки и игры'], ['texts', 'Тексты'], ['note', 'Объявление'], ['chat', 'Сообщения'], ['site', 'Сайт'], ['log', 'Журнал']];
 const FAIL = '<p class="card">Сейчас не загрузилось. Обнови страницу.</p>';
 function admin() {
   if (!cloud.admin || cloud.mode === 'claude' && !adminOpen) return adminLogin();
-  show(`<div class="head"><h1>Админ</h1><button class="link" id="aout">Выйти из админки</button></div><div class="atabs" role="tablist">${ATABS.map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === atab}">${t}</button>`).join('')}</div><div id="ad"><p class="wait">Загружаю</p></div>`);
+  show(`<div class="head"><h1>Админ</h1><button class="link" id="aout">Выйти из админки</button></div><div class="atabs" role="tablist">${ATABS.filter(([k]) => k !== 'visits' || cloud.visits).map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${k === atab}">${t}</button>`).join('')}</div><div id="ad"><p class="wait">Загружаю</p></div>`);
   $('#aout').onclick = () => { adminOpen = false; people = null; if (cloud.mode === 'supabase') cloud.signOut(); location.hash = 'home'; };
   $$('[data-t]').forEach(b => b.onclick = () => { atab = b.dataset.t; admin(); });
-  ({ over: aOver, users: aUsers, gifts: aGifts, units: aUnits, texts: aTexts, note: aNote, chat: aChat, site: aSite, log: aLog })[atab]($('#ad'));
+  ({ over: aOver, users: aUsers, visits: aVisits, gifts: aGifts, units: aUnits, texts: aTexts, note: aNote, chat: aChat, site: aSite, log: aLog })[atab]($('#ad'));
 }
 // меняем только нужные поля: остальное берём из свежей копии
 async function saveSite(patch, note) { const cur = await cloud.site() || {}; siteData = { ...SITE0, ...cur, ...patch }; await cloud.saveSite(siteData, note); plugContent(); drawNote(); }
@@ -92,6 +92,39 @@ function aOne(r, jump) {
     b.disabled = true; try { await cloud.act(k, r.id, val, `${T}: ${name}`); if (k === 'coins' && self) await refreshMine(); doneT(`${T}: ${name}`); if (k === 'delete') openId = ''; const y = scrollY; admin(); scrollTo(0, y); } catch (e) { console.error(e); b.disabled = false; oops(e); }
   });
   if (jump) $('#one').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ---------- посещения ---------- */
+let vday = 0; // 0 = сегодня, 1 = вчера
+const clock = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const spent = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'меньше минуты' : m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч${m % 60 ? ` ${m % 60} мин` : ''}`; };
+const dayStart = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return +d; };
+const dayName = n => n === 0 ? 'Сегодня' : n === 1 ? 'Вчера' : new Date(dayStart(n)).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+function aVisits(box) {
+  Promise.all([getPeople(), cloud.visits()]).then(([list, raw]) => {
+    if (!box.isConnected) return; const all = raw || [], now = Date.now(), DAYS = 14, live = v => now - v.b < 12e4;
+    // заход через полночь виден в обоих днях; для старых дней без записи берём время занятий из прогресса
+    const inDay = (r, n) => { const a = dayStart(n), z = dayStart(n - 1); const l = all.filter(v => v.id === r.id && v.b >= a && v.a < z).map(v => ({ ...v, a: Math.max(v.a, a), b: Math.min(v.b, z - 1) })), s = +new Date(r.seen); return l.length || !(s >= a && s < z) ? l : [{ id: r.id, a: s, b: s, one: 1 }]; };
+    const noon = n => new Date(dayStart(n) + 432e5), key = n => { const d = noon(n), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }, old = (r, n) => r.data.log?.[key(n)];
+    const came = (r, n) => inDay(r, n).length > 0 || !!old(r, n), had = (r, n) => !r.created || +new Date(r.created) < dayStart(n - 1);
+    const who = r => `<button class="who" data-v="${esc(r.id)}">${avatarHtml(r.avatar, r.nick, lookOf(r.look))}<span><b data-ntr>${esc(nameOf(r))}</b></span></button>`;
+    const times = l => l.map(v => `<span class="vt">${clock(v.a)}${v.b - v.a >= 60000 ? `–${clock(v.b)}` : ''} <small>${live(v) ? 'сейчас на сайте' : v.one ? 'последнее действие' : spent(v.b - v.a)}</small></span>`).join('');
+    const seen = r => r.seen ? `Последний раз: ${ago(r.seen)}` : 'Ещё ни разу';
+    const yes = list.filter(r => came(r, vday)).map(r => ({ r, l: inDay(r, vday) })).sort((x, y) => (y.l.at(-1)?.b || 0) - (x.l.at(-1)?.b || 0)), no = list.filter(r => !came(r, vday) && had(r, vday)).sort((a, b) => b.seen.localeCompare(a.seen));
+    box.innerHTML = `${raw ? '' : '<section class="card"><p>Чтобы видеть время, запусти новый файл schema.sql в Supabase, раздел SQL Editor. Пока видно только дни, когда ученик делал задания.</p></section>'}
+    <div class="vdays" role="group" aria-label="День">${[...Array(DAYS)].map((_, i) => { const n = DAYS - 1 - i, d = noon(n); return `<button data-d="${n}" aria-pressed="${n === vday}" aria-label="${dayName(n)}"><small>${n ? d.toLocaleDateString('ru-RU', { weekday: 'short' }) : 'сегодня'}</small><b>${d.getDate()}</b><small>${list.filter(r => came(r, n)).length} чел.</small></button>`; }).join('')}</div>
+    <div class="head"><h2>${dayName(vday)}</h2><button class="btn alt" id="vre">Обновить</button></div>
+    <div class="set wideset"><section class="card"><h3>Заходили: ${yes.length}</h3>${yes.map(({ r, l }) => `<div class="item vis">${who(r)}<div class="vts">${times(l) || `<span class="vt"><small>Время не записано${+old(r, vday)[2] ? `, занятия: ${spent(old(r, vday)[2] * 1000)}` : ''}</small></span>`}${l.length > 1 ? `<small class="soft">Всего: ${spent(l.reduce((a, v) => a + v.b - v.a, 0))}</small>` : ''}</div></div>`).join('') || '<p class="soft">Никого не было.</p>'}</section>
+    <section class="card"><h3>Не заходили: ${no.length}</h3>${no.map(r => `<div class="item vis">${who(r)}<div class="vts"><small class="soft">${seen(r)}</small></div></div>`).join('') || '<p class="soft">Все были.</p>'}</section></div>
+    <p class="soft" style="margin-top:14px">Нажми на имя, чтобы увидеть все заходы за 30 дней. Гости без аккаунта сюда не попадают.</p>`;
+    const strip = $('.vdays', box), cur = $('[aria-pressed=true]', strip); strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2;
+    $$('[data-d]', box).forEach(b => b.onclick = () => { vday = +b.dataset.d; const y = scrollY; admin(); scrollTo(0, y); }); $('#vre').onclick = () => admin();
+    $$('[data-v]', box).forEach(b => b.onclick = () => {
+      const r = list.find(x => x.id === b.dataset.v), rows = [...Array(30)].map((_, n) => [n, inDay(r, n), old(r, n)]).filter(x => x[1].length || x[2]);
+      const d = modal(`<h2><span data-ntr>${esc(nameOf(r))}</span></h2><p class="soft">${seen(r)}. Дней на сайте за месяц: ${rows.length}.</p>${rows.map(([n, l, o]) => `<div class="item vis"><b>${dayName(n)}</b><div class="vts">${times(l) || `<span class="vt"><small>Время не записано${+o[2] ? `, занятия: ${spent(o[2] * 1000)}` : ''}</small></span>`}</div></div>`).join('') || '<p>За месяц заходов нет.</p>'}<div class="row next"><button class="btn" id="vopen">Открыть ученика</button></div>`, 'wide');
+      $('#vopen', d).onclick = () => { d.close(); openId = r.id; atab = 'users'; admin(); };
+    });
+  }).catch(e => { console.error(e); if (box.isConnected) box.innerHTML = FAIL; });
 }
 
 /* ---------- монеты и приз недели ---------- */

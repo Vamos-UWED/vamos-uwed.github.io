@@ -921,7 +921,17 @@ El или la?|El yoki la?|El or la?
 Объясни проще|Osonroq tushuntir|Explain it simply
 Проверь эти слова:|Bu so‘zlarni tekshir:|Check these words:
 Открыть правило урока|Dars qoidasini ochish|Open the lesson rule
-Проверка текста и речи, а также ответы AI пока не работают.|Matn va nutqni tekshirish hamda AI javoblari hozircha ishlamaydi.|Checking of texts and speech and AI answers don’t work yet.`;
+Проверка текста и речи, а также ответы AI пока не работают.|Matn va nutqni tekshirish hamda AI javoblari hozircha ishlamaydi.|Checking of texts and speech and AI answers don’t work yet.
+был(а) недавно|yaqinda onlayn edi|last seen recently
+был(а) давно|ancha oldin onlayn edi|last seen a long time ago
+был(а) только что|hozirgina onlayn edi|last seen just now
+был(а) {} мин назад|{} daqiqa oldin onlayn edi|last seen {} min ago
+был(а) сегодня в {}|bugun {} da onlayn edi|last seen today at {}
+был(а) вчера в {}|kecha {} da onlayn edi|last seen yesterday at {}
+последний раз {}|oxirgi marta {}|last seen {}
+Люди|Odamlar|People
+на сайте:|saytda:|on the site:
+Показывать другим, когда я на сайте|Saytda ekanimni boshqalarga ko‘rsatish|Show others when I am on the site`;
 const I18N = (() => {
   const exact = { uz: new Map(), en: new Map() }, pat = { uz: [], en: [] };
   const load = () => { for (const l of STRINGS.split('\n')) { const [ru, uz, en] = l.split('|'); for (const [k, v] of [['uz', uz], ['en', en]]) if (ru.includes('{}')) pat[k].push([new RegExp('^' + ru.split('{}').map(x => x.replace(/[.*+?^$()[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]); else exact[k].set(ru, v); } };

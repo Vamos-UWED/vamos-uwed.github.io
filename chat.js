@@ -12,6 +12,14 @@ const QUICK = ['¡Hola! ¿Qué tal?', '¡Muy bien, gracias!', '¿Me ayudas, por 
 const CHAT_ERR = { slow: 'Слишком быстро. Подожди полминуты.', muted: 'Админ запретил тебе писать на один день.', closed: 'Этот человек не принимает сообщения.', wait: 'Подожди ответа, потом можно писать дальше.', off: 'Админ пока выключил сообщения.', noname: 'Сначала впиши имя в настройках.', gone: 'Этого человека больше нет на сайте.', blocked: 'Доступ закрыт.', empty: 'Напиши от 1 до 500 знаков.' };
 const chatErr = e => CHAT_ERR[Object.keys(CHAT_ERR).find(k => String(e?.message) === k)] || 'Не отправилось. Проверь интернет и нажми ещё раз.';
 const hm = at => { const d = new Date(+at), n = new Date(), p = x => String(x).padStart(2, '0'); return d.toDateString() === n.toDateString() ? p(d.getHours()) + ':' + p(d.getMinutes()) : p(d.getDate()) + '.' + p(d.getMonth() + 1); };
+// точка у аватарки: зелёная = на сайте, серая = нет. Рядом текст, как в мессенджерах
+const dot = (on, pid = '') => `<i class="odot ${on ? 'on' : ''}" ${pid ? `data-p="${esc(pid)}"` : ''} role="img" aria-label="${on ? 'в сети' : 'не в сети'}"></i>`;
+const avDot = x => `<span class="avd">${avatarHtml(x.avatar, x.nick, lookOf(x.look))}${dot(x.on)}</span>`;
+function seenText(p) {
+  if (p.on) return 'в сети'; if (p.seen === undefined) return 'не в сети'; if (p.seen === null) return 'был(а) недавно'; if (!+p.seen) return 'был(а) давно';
+  const d = new Date(+p.seen), m = Math.round((Date.now() - d) / 60000), t = d.toTimeString().slice(0, 5), y = new Date(); y.setDate(y.getDate() - 1);
+  return m < 1 ? 'был(а) только что' : m < 60 ? `был(а) ${m} мин назад` : d.toDateString() === new Date().toDateString() ? `был(а) сегодня в ${t}` : d.toDateString() === y.toDateString() ? `был(а) вчера в ${t}` : `последний раз ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${t}`;
+}
 const canChat = () => cloud.mode === 'supabase' && !!cloud.user && !ghost && !mine.block;
 
 /* ---------- колокольчик ---------- */
@@ -26,6 +34,7 @@ function drawBell() {
   $$('.tab .cnt').forEach(e => put(e, c)); document.title = c ? `(${c}) ${TITLE}` : TITLE;
 }
 async function pollBell() {
+  markVisit();
   if (!canChat()) { news = null; newsFor = ''; return drawBell(); }
   if (pulseBusy) return; pulseBusy = true; const id = cloud.user.id, was = cloud.social;
   try {
@@ -45,6 +54,15 @@ function ring1(x) {
 }
 setInterval(() => { if (!document.hidden || window.Notification?.permission === 'granted' && Date.now() % 60000 < 25000) pollBell(); }, 25000);
 addEventListener('visibilitychange', () => { if (!document.hidden) pollBell(); });
+// отметка «я на сайте» для админки: только когда вкладка открыта и человек что-то делал последние 5 минут
+let touched = Date.now(), visitAt = 0, visitFor = '', visitOff = false;
+async function markVisit() {
+  const id = cloud.user?.id; if (cloud.mode !== 'supabase' || !id || ghost || visitOff || document.hidden || Date.now() - touched > 3e5 || visitFor === id && Date.now() - visitAt < 40000) return;
+  visitAt = Date.now() - (visitFor === id ? 0 : 30000); visitFor = id; try { // первый раз повторяем скоро: у нового ученика профиль ещё не создан
+    visitOff = !await cloud.visit(); } catch {}
+}
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(e => addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true }));
+setInterval(markVisit, 15000); addEventListener('visibilitychange', () => { if (!document.hidden) { touched = Date.now(); markVisit(); } });
 function takeGifts(l) {
   if (!l?.length) return;
   for (const g of l) { const it = Object.hasOwn(BYKEY, g.gift) && BYKEY[g.gift]; if (!it || g.id <= S.gl) continue; const dup = has(it); dup ? S.bonus += Math.round(it.p / 2) : S.own.push(it.key); toast(`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="30" rx="5" fill="#ff4a2e"/><path d="M8 18h48v11H8zM28 18h8v38h-8z" fill="#ffcf24"/><path d="M32 18C20 4 12 12 20 18zM32 18C44 4 52 12 44 18z" fill="#ff5fa0"/></svg>`, `${g.nick}: подарок!`, dup ? `${it.es} уже есть, поэтому +${Math.round(it.p / 2)} монет` : `${it.es} (${itName(it)}). Надень в магазине.`, 6500); beep('win'); }
@@ -90,8 +108,11 @@ function mensajes(key = '') {
   if (!news.on && !cloud.admin) return card('Админ пока выключил сообщения.');
   const wide = matchMedia('(min-width:900px)').matches, shown = key || (wide ? 'plaza' : ''); if (key && !ROOMS[key] && !/^[0-9a-f-]{36}$/.test(key)) key = '';
   show(`<div class="chatw ${key ? 'one' : ''}"><aside class="clist"><h1>Сообщения</h1><div class="card" id="cl"><p class="wait">Загружаю</p></div></aside><section class="card conv" id="conv">${shown ? '' : '<p class="soft">Выбери комнату или человека.</p>'}</section></div>`);
-  const list = () => cloud.chat.home().then(h => { const box = $('#cl'); if (!box || !h) return; const rn = news?.rooms || {};
-    box.innerHTML = Object.entries(ROOMS).map(([k, [t, d, e, c]]) => `<a class="crow" href="#chat-${k}" ${k === shown ? 'aria-current="true"' : ''}><span class="room" style="background:${c}" aria-hidden="true" data-ntr>${e}</span><span><b lang="es">${t}</b><small>${h.rooms[k] ? `<span data-ntr>${esc(h.rooms[k].nick)}: ${esc(h.rooms[k].last)}</span>` : d}</small></span>${rn[k] && k !== shown ? `<i class="cnt quiet" data-ntr>${rn[k]}</i>` : ''}</a>`).join('') + '<h2>Личные</h2>' + (h.dialogs.map(x => `<a class="crow" href="#chat-${x.pid}" ${x.pid === shown ? 'aria-current="true"' : ''}>${avatarHtml(x.avatar, x.nick, lookOf(x.look))}<span><b>${nameHtml(x.nick, lookOf(x.look))}${x.on ? '<i class="dot" title="online"></i>' : ''}</b><small>${x.mine ? '<span>Ты:</span> ' : ''}<span data-ntr>${esc(x.last)}</span></small></span>${+x.n && x.pid !== shown ? `<i class="cnt" data-ntr>${x.n}</i>` : `<time data-ntr>${hm(x.at)}</time>`}</a>`).join('') || '<p class="soft" style="padding:6px">Пока пусто. Нажми на человека в рейтинге или в чате и напиши ему.</p>'); }).catch(e => { console.error(e); });
+  let folk = null, folkAt = 0; const pics = {};
+  // список людей обновляем раз в 40 секунд, фото загружаем только первый раз
+  const people = async () => { if (Date.now() - folkAt < 40000) return; folkAt = Date.now(); const l = await cloud.chat.people(!folk).catch(() => null); if (!l) return; if (!folk) l.forEach(x => { pics[x.pid] = x.avatar; }); folk = l.map(x => ({ ...x, avatar: x.avatar || pics[x.pid] || '' })); };
+  const list = () => Promise.all([cloud.chat.home(), people()]).then(([h]) => { const box = $('#cl'); if (!box || !h) return; const rn = news?.rooms || {};
+    box.innerHTML = Object.entries(ROOMS).map(([k, [t, d, e, c]]) => `<a class="crow" href="#chat-${k}" ${k === shown ? 'aria-current="true"' : ''}><span class="room" style="background:${c}" aria-hidden="true" data-ntr>${e}</span><span><b lang="es">${t}</b><small>${h.rooms[k] ? `<span data-ntr>${esc(h.rooms[k].nick)}: ${esc(h.rooms[k].last)}</span>` : d}</small></span>${rn[k] && k !== shown ? `<i class="cnt quiet" data-ntr>${rn[k]}</i>` : ''}</a>`).join('') + '<h2>Личные</h2>' + (h.dialogs.map(x => `<a class="crow" href="#chat-${x.pid}" ${x.pid === shown ? 'aria-current="true"' : ''}>${avDot(x)}<span><b>${nameHtml(x.nick, lookOf(x.look))}</b><small>${x.mine ? '<span>Ты:</span> ' : ''}<span data-ntr>${esc(x.last)}</span></small></span>${+x.n && x.pid !== shown ? `<i class="cnt" data-ntr>${x.n}</i>` : `<time data-ntr>${hm(x.at)}</time>`}</a>`).join('') || '<p class="soft" style="padding:6px">Пока пусто. Нажми на человека в рейтинге или в чате и напиши ему.</p>') + (folk?.length ? `<h2><span>Люди</span> <small class="soft"><span>на сайте:</span> <span data-ntr>${folk.filter(x => x.on).length}</span></small></h2>` + folk.map(x => `<button class="crow" data-who="${esc(x.pid)}">${avDot(x)}<span><b>${nameHtml(x.nick, lookOf(x.look))}</b><small>${seenText(x)}</small></span></button>`).join('') : ''); }).catch(e => { console.error(e); });
   list(); document.addEventListener('news', list); stops.push(() => { document.removeEventListener('news', list); openKey = ''; });
   if (shown) talk1(shown, list);
 }
@@ -104,7 +125,7 @@ function talk1(key, relist) {
     cm.innerHTML = (more && msgs.length >= 60 ? '<button class="link" id="cold">Показать раньше</button>' : '') + msgs.map(m => {
       const p = people[m.pid] || {}, lk = lookOf(p.look), d = new Date(m.at).toDateString(), sep = d !== day ? `<p class="cday" data-ntr>${new Date(m.at).toLocaleDateString(S.lang === 'en' ? 'en' : 'ru', S.lang === 'uz' ? { day: '2-digit', month: '2-digit' } : { day: 'numeric', month: 'long' })}</p>` : '', head = sep || prev !== m.pid || m.at - pt > 6e5; day = d; prev = m.pid; pt = m.at;
       const it = m.gift && Object.hasOwn(BYKEY, m.gift) && BYKEY[m.gift], big = !it && m.body.length < 16 && /\p{Extended_Pictographic}/u.test(m.body) && !/[\p{L}\p{N}.,!?]/u.test(m.body);
-      return `${sep}<div class="cmsg ${m.mine ? 'mine' : ''} ${head ? 'hd' : ''}" data-id="${m.id}">${m.mine ? '' : head ? `<button class="cav" data-who="${esc(m.pid)}" aria-label="${esc(p.nick)}">${avatarHtml(p.avatar, p.nick, lk)}</button>` : '<span class="cav"></span>'}<div class="cbody">${head && !m.mine ? `<p class="cname">${nameHtml(p.nick, lk)} ${tagHtml(lk, p.adm)}</p>` : ''}<div class="msg ${m.mine ? 'me' : ''} ${big ? 'bigem' : lk.m ? 'b-' + lk.m : ''}">${m.re ? `<span class="cre"><b data-ntr>${esc(m.re.nick)}</b> <span data-ntr>${esc(m.re.body)}</span></span>` : ''}${it ? `<span class="cgi"><span class="gp g-${it.type}">${pic(it)}</span><span><b>Подарок</b><br><span lang="es" data-ntr>${it.es}</span></span></span>` : `<span data-ntr>${esc(m.body)}</span>`}</div><p class="cmeta"><time data-ntr>${new Date(m.at).toTimeString().slice(0, 5)}${m.mine && peer ? (m.id <= read ? ' ✓✓' : ' ✓') : ''}</time><button class="cdots" data-m="${m.id}" aria-label="Действия">⋯</button></p></div></div>`;
+      return `${sep}<div class="cmsg ${m.mine ? 'mine' : ''} ${head ? 'hd' : ''}" data-id="${m.id}">${m.mine ? '' : head ? `<button class="cav" data-who="${esc(m.pid)}" aria-label="${esc(p.nick)}">${avatarHtml(p.avatar, p.nick, lk)}${dot(p.on, m.pid)}</button>` : '<span class="cav"></span>'}<div class="cbody">${head && !m.mine ? `<p class="cname">${nameHtml(p.nick, lk)} ${tagHtml(lk, p.adm)}</p>` : ''}<div class="msg ${m.mine ? 'me' : ''} ${big ? 'bigem' : lk.m ? 'b-' + lk.m : ''}">${m.re ? `<span class="cre"><b data-ntr>${esc(m.re.nick)}</b> <span data-ntr>${esc(m.re.body)}</span></span>` : ''}${it ? `<span class="cgi"><span class="gp g-${it.type}">${pic(it)}</span><span><b>Подарок</b><br><span lang="es" data-ntr>${it.es}</span></span></span>` : `<span data-ntr>${esc(m.body)}</span>`}</div><p class="cmeta"><time data-ntr>${new Date(m.at).toTimeString().slice(0, 5)}${m.mine && peer ? (m.id <= read ? ' ✓✓' : ' ✓') : ''}</time><button class="cdots" data-m="${m.id}" aria-label="Действия">⋯</button></p></div></div>`;
     }).join('') || '<p class="soft cempty">Здесь пока пусто. Начни разговор!</p>';
     if (stick || low) cm.scrollTop = cm.scrollHeight; else cm.scrollTop = cm.scrollHeight - from;
     $$('.cdots', cm).forEach(b => b.onclick = () => acts(b, msgs.find(m => m.id === +b.dataset.m)));
@@ -126,7 +147,8 @@ function talk1(key, relist) {
     try {
       const last = msgs.at(-1)?.id || 0, r = await cloud.chat.list(key, last); if (!pow()) return; const ids = new Set(r.ids), low1 = r.ids[0] || 0, n = msgs.length, was = read;
       msgs = msgs.filter(m => m.id < low1 && r.ids.length >= 60 || ids.has(m.id)); const gone = n !== msgs.length, add = r.msgs.filter(m => !msgs.some(x => x.id === m.id)); msgs.push(...add); people = { ...people, ...r.people }; read = +r.read || 0;
-      if (r.peer) { const p = peer = { ...(peer || {}), ...r.peer, avatar: r.peer.avatar || peer?.avatar || '' }, lk = lookOf(p.look), h = `<button class="pbtn" data-who="${esc(p.pid)}">${avatarHtml(p.avatar, p.nick, lk)}<span><b>${nameHtml(p.nick, lk)} ${tagHtml(lk, p.adm)}</b><small>${p.on ? 'в сети' : 'не в сети'}</small></span></button>`, w = $('.cwho', box); if (w.dataset.h !== h) { w.dataset.h = h; w.innerHTML = h; } }
+      if (r.now) for (const [k, on] of Object.entries(r.now)) { if (people[k]) people[k].on = on; $$('.odot', cm).forEach(e => { if (e.dataset.p === k && e.classList.contains('on') !== on) { e.classList.toggle('on', on); e.setAttribute('aria-label', on ? 'в сети' : 'не в сети'); } }); }
+      if (r.peer) { const p = peer = { ...(peer || {}), ...r.peer, avatar: r.peer.avatar || peer?.avatar || '' }, lk = lookOf(p.look), h = `<button class="pbtn" data-who="${esc(p.pid)}">${avDot(p)}<span><b>${nameHtml(p.nick, lk)} ${tagHtml(lk, p.adm)}</b><small class="${p.on ? 'here' : ''}">${seenText(p)}</small></span></button>`, w = $('.cwho', box); if (w.dataset.h !== h) { w.dataset.h = h; w.innerHTML = h; } }
       if (!last || add.length || gone || was !== read) draw(!last || stick); idle = add.length ? 0 : idle + 1;
       if (!document.hidden && (add.length || !last)) { await cloud.chat.read(key, Math.max(0, ...r.ids)); if (news) { news.dm = news.dm.filter(x => x.pid !== key); news.re = news.re.filter(x => x.room !== key); if (room) news.rooms[key] = 0; } drawBell(); relist(); }
     } catch (e) { console.error(e); if (pow() && !msgs.length) cm.innerHTML = `<p class="soft cempty">${Object.hasOwn(CHAT_ERR, e?.message) ? chatErr(e) : 'Сообщения сейчас не загрузились. Обнови страницу.'}</p>`; } finally { busy = false; }

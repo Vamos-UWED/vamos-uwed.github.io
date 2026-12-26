@@ -150,6 +150,18 @@ create table if not exists public.reports (
   msg_id bigint not null, by_id uuid not null references auth.users on delete cascade, from_id uuid not null references auth.users on delete cascade,
   body text not null, private boolean not null, at timestamptz not null default now(), unique (msg_id, by_id)
 );
+-- заходы на сайт: когда пришёл и когда был виден последний раз. Старше 60 дней удаляются
+create table if not exists public.visits (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  started timestamptz not null default now(),
+  last timestamptz not null default now()
+);
+create index if not exists visits_user on public.visits (user_id, id);
+create index if not exists visits_last on public.visits (last);
+alter table public.visits enable row level security;
+revoke all on public.visits from anon, authenticated;
+
 alter table public.messages enable row level security;
 alter table public.reads    enable row level security;
 alter table public.blocks   enable row level security;
@@ -168,8 +180,13 @@ $$;
 create or replace function public.face(uid uuid, photo boolean) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('pid', p.pid, 'nick', p.nick, 'avatar', case when photo or p.avatar not like 'data:%' then p.avatar else '' end, 'look', public.look_now(uid, p.look),
-    'adm', exists (select 1 from public.admins a where a.user_id = uid), 'on', coalesce(p.seen_at > now() - interval '3 minutes', false))
-  from public.profiles p where p.user_id = uid
+    'adm', exists (select 1 from public.admins a where a.user_id = uid), 'on', v.ok and coalesce(p.seen_at > now() - interval '2 minutes', false),
+    -- когда был на сайте: 0 = ещё ни разу, null = человек скрыл это в настройках или заблокировал смотрящего. Админ видит всегда
+    'seen', case when v.ok then coalesce(floor(extract(epoch from p.seen_at) * 1000), 0) end)
+  from public.profiles p cross join lateral (select public.is_admin() or (
+      coalesce((select g.data->>'lastin' from public.progress g where g.user_id = uid), '') <> 'off'
+      and not exists (select 1 from public.blocks b where b.user_id = uid and b.other_id = auth.uid())) as ok) v
+  where p.user_id = uid
 $$;
 create or replace function public.pid_user(p uuid) returns uuid
 language sql stable security definer set search_path = '' as $$ select user_id from public.profiles where pid = p $$;
@@ -235,6 +252,7 @@ begin
        from n join public.profiles p on p.user_id = n.from_id), '[]'::jsonb),
     'people', coalesce((select jsonb_object_agg(f.j->>'pid', f.j) from (select public.face(x.from_id, true) as j from (select distinct from_id from n) x) f where f.j is not null), '{}'::jsonb),
     'peer', case when other is not null then public.face(other, p_after = 0) end,
+    'now', case when other is null then coalesce((select jsonb_object_agg(f.j->>'pid', f.j->'on') from (select public.face(x.from_id, false) as j from (select distinct from_id from a) x) f where f.j is not null), '{}'::jsonb) end,
     'read', case when other is not null then coalesce((select last from public.reads where user_id = other and key = me::text), 0) end) into r;
   return r;
 end $$;
@@ -268,13 +286,27 @@ language sql stable security definer set search_path = '' as $$
   from me where me.id is not null
 $$;
 
--- Колокольчик: что нового. Заодно отмечает, что человек на сайте
+-- Люди для раздела «Сообщения»: сначала те, кто сейчас на сайте. Скрытых из рейтинга здесь нет
+create or replace function public.chat_people(p_photo boolean default true) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'signed_out'; end if;
+  if (select blocked from public.controls where user_id = me) then raise exception 'blocked'; end if;
+  return coalesce((select jsonb_agg(f.j order by (f.j->>'on')::boolean desc, (f.j->>'seen')::numeric desc nulls last) from (
+    select public.face(x.user_id, p_photo) as j from (
+      select p.user_id from public.profiles p left join public.progress g using (user_id) left join public.controls c using (user_id)
+      where p.user_id <> me and p.nick <> '' and not coalesce(c.blocked, false) and not coalesce(c.hidden, false) and coalesce(g.data->>'hide', '') <> 'on'
+        and not exists (select 1 from public.blocks b where b.user_id = me and b.other_id = p.user_id)
+      order by p.seen_at desc nulls last limit 60) x) f), '[]'::jsonb);
+end $$;
+
+-- Колокольчик: что нового
 create or replace function public.pulse(p_gifts bigint default 0) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); bell bigint; r jsonb;
 begin
   if me is null then return null; end if;
-  update public.profiles set seen_at = now() where user_id = me and (seen_at is null or seen_at < now() - interval '1 minute');
   bell := coalesce((select last from public.reads where user_id = me and key = 'bell'), 0);
   select jsonb_build_object(
     'on', coalesce((select data->>'chat' from public.site where id = 1), 'true') <> 'false',
@@ -295,6 +327,21 @@ begin
     'tick', coalesce((select c.coins || '/' || c.prize || '/' || coalesce(extract(epoch from c.prize_till)::bigint, 0) from public.controls c where c.user_id = me), '') || '/' || coalesce((select max(i.id) from public.inbox i where i.user_id = me), 0),
     'reports', case when public.is_admin() then (select count(*) from public.reports) else 0 end) into r;
   return r;
+end $$;
+
+-- Человек на сайте. Перерыв больше 10 минут считается новым заходом
+create or replace function public.visit() returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then return; end if;
+  perform pg_advisory_xact_lock(hashtextextended(me::text, 7)); -- две вкладки не создадут два захода
+  update public.visits set last = now() where id = (select v.id from public.visits v where v.user_id = me order by v.id desc limit 1) and last > now() - interval '10 minutes';
+  if not found then
+    insert into public.visits (user_id) values (me);
+    delete from public.visits where last < now() - interval '60 days';
+  end if;
+  update public.profiles set seen_at = now() where user_id = me;
 end $$;
 
 -- Карточка человека
@@ -403,7 +450,7 @@ begin
   return query
     select u.id, u.email::text, coalesce(p.nick, ''), coalesce(p.avatar, ''), greatest(coalesce(g.xp, 0) + coalesce(c.adj, 0), 0),
            case when g.week = date_trunc('week', now())::date then g.week_xp else 0 end,
-           coalesce(g.lessons, 0), coalesce(g.data, '{}'::jsonb), u.created_at, coalesce(g.updated_at, u.last_sign_in_at),
+           coalesce(g.lessons, 0), coalesce(g.data, '{}'::jsonb), u.created_at, greatest(p.seen_at, g.updated_at, u.last_sign_in_at),
            jsonb_build_object('block', coalesce(c.blocked, false), 'hide', coalesce(c.hidden, false), 'adj', coalesce(c.adj, 0), 'admin', a.user_id is not null, 'mute', coalesce(c.mute_till > now(), false), 'coins', coalesce(c.coins, 0),
              'prize', case when c.prize_till > now() then c.prize else '' end, 'till', floor(extract(epoch from c.prize_till) * 1000),
              'last', case when g.week = date_trunc('week', now())::date - 7 then g.week_xp when g.last_week = date_trunc('week', now())::date - 7 then g.last_xp else 0 end)
@@ -463,6 +510,15 @@ begin
   return query select l.at, l.text from public.admin_log l order by l.id desc limit 200;
 end $$;
 
+-- Кто и когда заходил за последние 30 дней: [номер, пришёл, был до]
+create or replace function public.admin_visits() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_array(v.user_id, floor(extract(epoch from v.started) * 1000), floor(extract(epoch from v.last) * 1000)) order by v.id)
+    from public.visits v where v.last > now() - interval '30 days'), '[]'::jsonb);
+end $$;
+
 -- Пользователь удаляет свой аккаунт и все данные
 create or replace function public.delete_me() returns void
 language sql security definer set search_path = '' as $$
@@ -492,6 +548,8 @@ grant execute on function public.champions() to anon, authenticated;
 revoke execute on function public.face(uuid, boolean), public.pid_user(uuid), public.chat_send(text, uuid, text, text, bigint), public.chat_list(text, uuid, bigint, bigint), public.chat_read(text, uuid, bigint), public.chat_home(), public.pulse(bigint), public.person(uuid), public.chat_delete(bigint), public.chat_block(uuid, boolean), public.chat_report(bigint), public.chat_reports(bigint) from public, anon, authenticated;
 grant execute on function public.chat_send(text, uuid, text, text, bigint), public.chat_list(text, uuid, bigint, bigint), public.chat_read(text, uuid, bigint), public.chat_home(), public.pulse(bigint), public.person(uuid), public.chat_delete(bigint), public.chat_block(uuid, boolean), public.chat_report(bigint), public.chat_reports(bigint) to authenticated;
 grant execute on function public.ai_take(uuid, int) to service_role;
+revoke execute on function public.visit(), public.admin_visits(), public.chat_people(boolean) from public, anon, authenticated;
+grant execute on function public.visit(), public.admin_visits(), public.chat_people(boolean) to authenticated;
 
 -- ---------- КТО АДМИН ----------
 -- 1) Сначала войди на сайт через Google. 2) Впиши свою почту вместо примера, убери два дефиса в начале строки и запусти её отдельно:

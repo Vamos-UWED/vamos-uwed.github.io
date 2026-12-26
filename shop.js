@@ -26,7 +26,7 @@ const tagHtml = (lk = {}, adm) => { const it = lk.t && BYKEY['t-' + lk.t]; retur
 const sceneOf = lk => (BGS[lk.b] || BGS['']) + ART.rider(lk);
 function cardHtml(p, extra = '') {
   const lk = p.lk, L = levelOf(p.xp || 0), st = (n, t) => `<span><span>${t}</span> <b data-ntr>${n}</b></span>`;
-  return `<div class="pc"><div class="pcbg">${sceneOf(lk)}</div><div class="pcin">${avatarHtml(p.avatar, p.nick, lk)}<div class="pcn"><h2>${nameHtml(p.nick, lk)}</h2><p>${tagHtml(lk, p.adm)}${p.on ? '<span class="onl">в сети</span>' : ''}</p></div>
+  return `<div class="pc"><div class="pcbg">${sceneOf(lk)}</div><div class="pcin">${avatarHtml(p.avatar, p.nick, lk)}<div class="pcn"><h2>${nameHtml(p.nick, lk)}</h2><p>${tagHtml(lk, p.adm)}${p.on ? '<span class="onl">в сети</span>' : p.seen !== undefined ? `<span class="onl off">${seenText(p)}</span>` : ''}</p></div>
   <p class="soft"><span>Уровень</span> <span data-ntr>${L.n},</span> <span lang="es">${L.name}</span></p><div class="pcs">${st(p.xp || 0, 'Очки')}${st(p.lessons || 0, 'Уроки')}${st(p.streak || 0, 'Дней подряд')}${st(p.ach || 0, 'Награды')}</div>${extra}</div></div>`;
 }
 const streakNow = () => S.day === today() || S.day === today(-1) || S.day === today(-2) && S.fz > 0 ? S.streak : 0;
